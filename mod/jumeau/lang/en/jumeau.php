@@ -1,0 +1,150 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Strings for mod_jumeau.
+ *
+ * @package    mod_jumeau
+ * @copyright  2026 UN-CHK
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['back'] = 'Back to the activity';
+$string['cachedef_portraits'] = 'Photos of the twins';
+$string['completiondetail:minutes'] = 'Talk with the twin for {$a} minutes';
+$string['completionminutes'] = 'Minutes of conversation required:';
+$string['completionminutesgroup'] = 'Conversation time';
+$string['conversation'] = 'Conversation with the teacher\'s twin';
+$string['conversations'] = 'Students\' conversations';
+$string['dataset_description'] = 'Documents of Moodle course {$a} (sent by the teacher\'s twin activity).';
+$string['diag_component'] = 'RAGFlow component "{$a}" is failing';
+$string['diag_nodefaultembedding'] = 'No default embedding model is defined in RAGFlow.';
+$string['diag_noembedding'] = 'No embedding model is available in RAGFlow: documents cannot be indexed.';
+$string['error_badkey'] = 'The API key was refused by RAGFlow.';
+$string['error_badurl'] = 'Invalid address (expected http(s)://host[:port]).';
+$string['error_badurl_platform'] = 'Invalid platform address (expected https://host).';
+$string['error_blocked'] = 'Moodle\'s HTTP security blocks this address ({$a}). In Site administration > General > Security > HTTP security, remove the host from the blocked hosts or add the port to the allowed ports, then try again.';
+$string['error_encrypt'] = 'The key could not be encrypted, so it was not saved: {$a}';
+$string['error_engine'] = 'RAGFlow error (HTTP {$a}).';
+$string['error_indexfailed'] = 'Indexing failed.';
+$string['error_minutes'] = 'Enter a number of minutes greater than zero.';
+$string['error_noplatform'] = 'The Jumeaux platform is not configured yet (Site administration > Plugins > Activity modules > Teacher\'s twin).';
+$string['error_notconfigured'] = 'No RAGFlow server is configured: the twin answers without the course documents.';
+$string['error_notext'] = 'No usable text, even with OCR.';
+$string['error_notplatform'] = 'Unexpected answer (HTTP {$a}): is this really a Jumeaux platform?';
+$string['error_notragflow'] = 'Unexpected answer (HTTP {$a}): is this really RAGFlow?';
+$string['error_password'] = 'Password-protected file: replace it in the course with an unprotected version. Detail: {$a}';
+$string['error_platform'] = 'Jumeaux platform error (HTTP {$a}).';
+$string['error_platformkey'] = 'The API key was refused by the Jumeaux platform (revoked or mistyped).';
+$string['error_platformunreachable'] = 'The Jumeaux platform cannot be reached: {$a}';
+$string['error_retention'] = 'The retention period cannot be negative.';
+$string['error_start'] = 'The conversation could not start. Try again in a moment; if it persists, tell your teacher.';
+$string['error_transient'] = 'Indexing engine overloaded (retried {$a->n} times without success). Detail: {$a->detail}';
+$string['error_unreachable'] = 'RAGFlow cannot be reached: {$a}';
+$string['error_verify'] = 'Nothing saved for the key: {$a}';
+$string['event_conversation_started'] = 'Conversation started';
+$string['extensions'] = 'File types indexed';
+$string['extensions_desc'] = 'Extensions sent to RAGFlow, separated by commas. Book chapters and pages are always sent.';
+$string['includehidden'] = 'Include hidden content';
+$string['includehidden_desc'] = 'Also index activities and sections hidden from students (drafts, answer keys). Not recommended: the twin could quote them.';
+$string['includerestricted'] = 'Include restricted content';
+$string['includerestricted_desc'] = 'Also index content with access restrictions (group, date, grade). The twin cannot apply these restrictions.';
+$string['jumeau:addinstance'] = 'Add a teacher\'s twin activity';
+$string['jumeau:managetwin'] = 'Create or manage one\'s twin on the platform';
+$string['jumeau:talk'] = 'Talk with the twin';
+$string['jumeau:view'] = 'View the twin activity';
+$string['jumeau:viewreports'] = 'View the conversations report';
+$string['jumeauxerror'] = '{$a}';
+$string['jumeauxkey'] = 'Platform API key';
+$string['jumeauxkey_desc'] = 'Created on the platform by an administrator account (Lab > API keys): such a key can offer every teacher\'s twin and give teachers a sign-in link. Stored encrypted; leave empty to keep the current key.';
+$string['jumeauxurl'] = 'Jumeaux platform address';
+$string['jumeauxurl_desc'] = 'For example https://twins.example.edu.';
+$string['keyhint'] = 'Current key ends with …{$a}.';
+$string['managetwin'] = 'Create or manage my twin';
+$string['managetwin_help'] = 'Opens the Jumeaux platform, already signed in with your Moodle identity: record your voice and upload a photo or a short video (with your consent). Then come back here and reload the page to choose your twin.';
+$string['maxfilemb'] = 'Maximum file size (MB)';
+$string['maxfilemb_desc'] = 'Larger files are not sent.';
+$string['maxuploads'] = 'Files sent per course and per pass';
+$string['maxuploads_desc'] = 'The scheduled task sends at most this many files per course every 10 minutes, so that a large course does not hold the cron.';
+$string['modulename'] = 'Teacher\'s twin';
+$string['modulename_help'] = 'The students talk aloud with a digital twin of their teacher (voice and, when available, animated face), an AI that answers from the course documents and shows its sources. The teacher sees figures and the questions the course did not answer; transcripts only if enabled.';
+$string['modulenameplural'] = 'Teacher\'s twins';
+$string['noinstances'] = 'No twin activity in this course.';
+$string['pluginadministration'] = 'Teacher\'s twin administration';
+$string['pluginname'] = 'Teacher\'s twin';
+$string['privacy:metadata:jumeau_conv'] = 'Conversations started by a student, with their figures.';
+$string['privacy:metadata:jumeau_conv:duration'] = 'Duration of the conversation.';
+$string['privacy:metadata:jumeau_conv:sessionid'] = 'Identifier of the conversation on the Jumeaux platform.';
+$string['privacy:metadata:jumeau_conv:timecreated'] = 'When the conversation started.';
+$string['privacy:metadata:jumeau_conv:turns'] = 'Number of questions asked.';
+$string['privacy:metadata:jumeau_conv:userid'] = 'The student.';
+$string['privacy:metadata:jumeaux'] = 'The Jumeaux platform runs the conversation (speech recognition, answer, voice and face of the twin).';
+$string['privacy:metadata:jumeaux:exchanges'] = 'Questions (for the statistics) and, only if the activity keeps transcripts, the answers.';
+$string['privacy:metadata:jumeaux:learner_name'] = 'First name, so that the twin addresses the student.';
+$string['privacy:metadata:jumeaux:learner_ref'] = 'Opaque reference of the student (not the e-mail address).';
+$string['privacy:metadata:jumeaux:speech'] = 'The student\'s voice (and camera if switched on) during the conversation, analysed and never recorded.';
+$string['ragflowerror'] = '{$a}';
+$string['ragflowkey'] = 'RAGFlow API key';
+$string['ragflowkey_desc'] = 'Stored encrypted; also sent to the platform for each conversation (encrypted there and deleted at its end) so that the twin can search the course. Leave empty to keep the current key.';
+$string['ragflowurl'] = 'RAGFlow address';
+$string['ragflowurl_desc'] = 'Must be reachable from this Moodle server AND from the Jumeaux platform. For example https://rag.example.edu.';
+$string['report'] = 'Conversations report';
+$string['report_duration'] = '{$a} min';
+$string['report_locked'] = 'A synchronisation is already running for this course.';
+$string['report_nocourse'] = 'Unknown course.';
+$string['report_none'] = 'Nothing yet.';
+$string['report_notcovered'] = 'not in the course';
+$string['report_notranscript'] = 'Transcripts are not kept for this activity (activity settings, "Keep transcripts").';
+$string['report_sources'] = 'Sources: {$a}';
+$string['report_transcripts'] = 'Transcripts';
+$string['report_unanswered'] = 'Questions the course did not answer';
+$string['report_unanswered_help'] = 'Anonymous. What students looked for in vain in the course documents: ideas to complete the course.';
+$string['retentiondays'] = 'Keep conversations for (days)';
+$string['retentiondays_help'] = 'After this period, the questions and answers are deleted on the platform; Moodle keeps only the figures (duration, number of questions) used for completion. 0 keeps them until the activity is deleted.';
+$string['reuseprovider'] = 'Reuse the course documents already indexed by the RAGFlow AI provider';
+$string['reuseprovider_desc'] = 'If the aiprovider_ragflow plugin is installed, uses the same RAGFlow server and already indexes a course, its knowledge base is used instead of sending the course a second time. This plugin works alone otherwise.';
+$string['settings_platform'] = 'Jumeaux platform';
+$string['settings_platform_desc'] = 'The platform that runs the twins (voice, face, conversation). Allow its address in Moodle\'s HTTP security if needed.';
+$string['settings_rag'] = 'Course documents (RAGFlow)';
+$string['settings_rag_desc'] = 'The courses that contain a twin activity are indexed in RAGFlow (one knowledge base per course); the twin answers from them and shows its sources. Without RAGFlow, the twin answers without the course documents.';
+$string['start'] = 'Open the conversation';
+$string['stat_conversations'] = 'conversations';
+$string['stat_minutes'] = 'minutes of conversation';
+$string['stat_questions'] = 'questions';
+$string['stat_students'] = 'students';
+$string['stat_unanswered'] = 'questions outside the course';
+$string['stat_voiceonly'] = 'in voice only (face busy)';
+$string['state_documents'] = 'Course documents for the twin: {$a->ready} ready, {$a->indexing} being indexed, {$a->failed} failed.';
+$string['state_nocourse'] = 'This activity does not use the course documents.';
+$string['state_provider'] = '(indexed by the RAGFlow AI provider)';
+$string['task_pull_sessions'] = 'Twin conversations: figures and retention';
+$string['task_refresh_status'] = 'Twin: indexing state of the course documents';
+$string['task_sync_courses'] = 'Twin: send the course documents to RAGFlow';
+$string['teacherpanel'] = 'For the teacher';
+$string['transcript'] = 'Keep transcripts';
+$string['transcript_help'] = 'Off: you see figures and, anonymously, the questions the course did not answer. On: you also see each conversation, student by student; students are told before they start.';
+$string['twin'] = 'Twin';
+$string['twin_help'] = 'The digital twins of the teachers of this course (yours included), created on the Jumeaux platform.';
+$string['twin_voiceonly'] = '- voice only, no face yet';
+$string['usecourse'] = 'Answer from the course documents';
+$string['usecourse_help'] = 'The twin searches the course\'s files, books and pages (indexed in RAGFlow), answers from them and shows its sources; when the course does not cover a question, it says so.';
+$string['view_ai'] = 'This twin is an artificial intelligence with your teacher\'s voice and face. It answers from the course documents and can make mistakes: check important points with your teacher.';
+$string['view_devices'] = 'Allow the microphone when your browser asks. The camera is optional.';
+$string['view_intro'] = 'Ask your questions aloud about the course: the twin answers you orally and shows the course documents it relies on.';
+$string['view_transcript'] = 'Your teacher keeps the written transcripts of the conversations of this activity.';
+$string['voiceonly'] = 'voice only';

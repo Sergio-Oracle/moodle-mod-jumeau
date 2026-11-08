@@ -1,0 +1,150 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Strings for mod_jumeau (French).
+ *
+ * @package    mod_jumeau
+ * @copyright  2026 UN-CHK
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['back'] = 'Retour à l\'activité';
+$string['cachedef_portraits'] = 'Photos des jumeaux';
+$string['completiondetail:minutes'] = 'Converser avec le jumeau pendant {$a} minutes';
+$string['completionminutes'] = 'Minutes de conversation exigées :';
+$string['completionminutesgroup'] = 'Durée de conversation';
+$string['conversation'] = 'Conversation avec le jumeau de l\'enseignant';
+$string['conversations'] = 'Conversations des étudiants';
+$string['dataset_description'] = 'Documents du cours Moodle {$a} (envoyés par l\'activité Jumeau numérique de l\'enseignant).';
+$string['diag_component'] = 'Le composant « {$a} » de RAGFlow est en défaut';
+$string['diag_nodefaultembedding'] = 'Aucun modèle d\'embedding par défaut défini dans RAGFlow.';
+$string['diag_noembedding'] = 'Aucun modèle d\'embedding disponible dans RAGFlow : l\'indexation des documents est impossible.';
+$string['error_badkey'] = 'La clé API a été refusée par RAGFlow.';
+$string['error_badurl'] = 'Adresse invalide (attendu : http(s)://hôte[:port]).';
+$string['error_badurl_platform'] = 'Adresse de plateforme invalide (attendu : https://hôte).';
+$string['error_blocked'] = 'La sécurité HTTP de Moodle bloque cette adresse ({$a}). Dans Administration du site > Général > Sécurité > Sécurité HTTP, retirez l\'hôte des hôtes bloqués ou ajoutez le port aux ports autorisés, puis réessayez.';
+$string['error_encrypt'] = 'La clé n\'a pas pu être chiffrée et n\'a donc pas été enregistrée : {$a}';
+$string['error_engine'] = 'Erreur de RAGFlow (HTTP {$a}).';
+$string['error_indexfailed'] = 'Échec de l\'indexation.';
+$string['error_minutes'] = 'Indiquez un nombre de minutes supérieur à zéro.';
+$string['error_noplatform'] = 'La plateforme Jumeaux n\'est pas encore configurée (Administration du site > Plugins > Modules d\'activité > Jumeau de l\'enseignant).';
+$string['error_notconfigured'] = 'Aucun serveur RAGFlow n\'est configuré : le jumeau répond sans les documents du cours.';
+$string['error_notext'] = 'Aucun texte exploitable, même avec l\'OCR.';
+$string['error_notplatform'] = 'Réponse inattendue (HTTP {$a}) : est-ce bien une plateforme Jumeaux ?';
+$string['error_notragflow'] = 'Réponse inattendue (HTTP {$a}) : est-ce bien RAGFlow ?';
+$string['error_password'] = 'Fichier protégé par mot de passe : à remplacer dans le cours par une version non protégée. Détail : {$a}';
+$string['error_platform'] = 'Erreur de la plateforme Jumeaux (HTTP {$a}).';
+$string['error_platformkey'] = 'La clé d\'API a été refusée par la plateforme Jumeaux (révoquée ou mal saisie).';
+$string['error_platformunreachable'] = 'La plateforme Jumeaux est injoignable : {$a}';
+$string['error_retention'] = 'La durée de conservation ne peut pas être négative.';
+$string['error_start'] = 'La conversation n\'a pas pu démarrer. Réessayez dans un instant ; si cela continue, prévenez votre enseignant.';
+$string['error_transient'] = 'Moteur d\'indexation surchargé (relancé {$a->n} fois sans succès). Détail : {$a->detail}';
+$string['error_unreachable'] = 'RAGFlow est injoignable : {$a}';
+$string['error_verify'] = 'Clé non enregistrée : {$a}';
+$string['event_conversation_started'] = 'Conversation démarrée';
+$string['extensions'] = 'Types de fichiers indexés';
+$string['extensions_desc'] = 'Extensions envoyées à RAGFlow, séparées par des virgules. Les chapitres de livre et les pages sont toujours envoyés.';
+$string['includehidden'] = 'Inclure les contenus cachés';
+$string['includehidden_desc'] = 'Indexer aussi les activités et sections cachées aux étudiants (brouillons, corrigés). Déconseillé : le jumeau pourrait les citer.';
+$string['includerestricted'] = 'Inclure les contenus à accès restreint';
+$string['includerestricted_desc'] = 'Indexer aussi les contenus soumis à des restrictions d\'accès (groupe, date, note). Le jumeau ne peut pas appliquer ces restrictions.';
+$string['jumeau:addinstance'] = 'Ajouter une activité Jumeau de l\'enseignant';
+$string['jumeau:managetwin'] = 'Créer ou gérer son jumeau sur la plateforme';
+$string['jumeau:talk'] = 'Converser avec le jumeau';
+$string['jumeau:view'] = 'Voir l\'activité Jumeau';
+$string['jumeau:viewreports'] = 'Voir le rapport des conversations';
+$string['jumeauxerror'] = '{$a}';
+$string['jumeauxkey'] = 'Clé d\'API de la plateforme';
+$string['jumeauxkey_desc'] = 'Créée sur la plateforme par un compte administrateur (Lab > Clés API) : une telle clé peut proposer le jumeau de chaque enseignant et leur donner un lien de connexion. Conservée chiffrée ; laissez vide pour garder la clé actuelle.';
+$string['jumeauxurl'] = 'Adresse de la plateforme Jumeaux';
+$string['jumeauxurl_desc'] = 'Par exemple https://jumeaux.exemple.edu.';
+$string['keyhint'] = 'La clé actuelle se termine par …{$a}.';
+$string['managetwin'] = 'Créer ou gérer mon jumeau';
+$string['managetwin_help'] = 'Ouvre la plateforme Jumeaux, déjà connecté avec votre identité Moodle : enregistrez votre voix et déposez une photo ou une courte vidéo (avec votre accord). Revenez ensuite ici et rechargez la page pour choisir votre jumeau.';
+$string['maxfilemb'] = 'Taille maximale d\'un fichier (Mo)';
+$string['maxfilemb_desc'] = 'Les fichiers plus lourds ne sont pas envoyés.';
+$string['maxuploads'] = 'Fichiers envoyés par cours et par passage';
+$string['maxuploads_desc'] = 'La tâche planifiée envoie au plus ce nombre de fichiers par cours toutes les 10 minutes, pour qu\'un gros cours ne bloque pas le cron.';
+$string['modulename'] = 'Jumeau de l\'enseignant';
+$string['modulename_help'] = 'Les étudiants parlent à voix haute avec le jumeau numérique de leur enseignant (sa voix et, quand il est disponible, son visage animé), une IA qui répond à partir des documents du cours et affiche ses sources. L\'enseignant voit des statistiques et les questions auxquelles le cours ne répondait pas ; les transcriptions seulement s\'il les active.';
+$string['modulenameplural'] = 'Jumeaux de l\'enseignant';
+$string['noinstances'] = 'Aucune activité Jumeau dans ce cours.';
+$string['pluginadministration'] = 'Administration du jumeau de l\'enseignant';
+$string['pluginname'] = 'Jumeau de l\'enseignant';
+$string['privacy:metadata:jumeau_conv'] = 'Conversations démarrées par un étudiant, avec leurs chiffres.';
+$string['privacy:metadata:jumeau_conv:duration'] = 'Durée de la conversation.';
+$string['privacy:metadata:jumeau_conv:sessionid'] = 'Identifiant de la conversation sur la plateforme Jumeaux.';
+$string['privacy:metadata:jumeau_conv:timecreated'] = 'Début de la conversation.';
+$string['privacy:metadata:jumeau_conv:turns'] = 'Nombre de questions posées.';
+$string['privacy:metadata:jumeau_conv:userid'] = 'L\'étudiant.';
+$string['privacy:metadata:jumeaux'] = 'La plateforme Jumeaux conduit la conversation (reconnaissance de la parole, réponse, voix et visage du jumeau).';
+$string['privacy:metadata:jumeaux:exchanges'] = 'Les questions (pour les statistiques) et, seulement si l\'activité garde les transcriptions, les réponses.';
+$string['privacy:metadata:jumeaux:learner_name'] = 'Le prénom, pour que le jumeau s\'adresse à l\'étudiant.';
+$string['privacy:metadata:jumeaux:learner_ref'] = 'Référence opaque de l\'étudiant (pas son adresse électronique).';
+$string['privacy:metadata:jumeaux:speech'] = 'La voix de l\'étudiant (et sa caméra s\'il l\'allume) pendant la conversation, analysées et jamais enregistrées.';
+$string['ragflowerror'] = '{$a}';
+$string['ragflowkey'] = 'Clé d\'API RAGFlow';
+$string['ragflowkey_desc'] = 'Conservée chiffrée ; transmise aussi à la plateforme pour chaque conversation (chiffrée et effacée à la fin) afin que le jumeau cherche dans le cours. Laissez vide pour garder la clé actuelle.';
+$string['ragflowurl'] = 'Adresse de RAGFlow';
+$string['ragflowurl_desc'] = 'Doit être joignable depuis ce serveur Moodle ET depuis la plateforme Jumeaux. Par exemple https://rag.exemple.edu.';
+$string['report'] = 'Rapport des conversations';
+$string['report_duration'] = '{$a} min';
+$string['report_locked'] = 'Une synchronisation est déjà en cours pour ce cours.';
+$string['report_nocourse'] = 'Cours inconnu.';
+$string['report_none'] = 'Rien pour l\'instant.';
+$string['report_notcovered'] = 'hors cours';
+$string['report_notranscript'] = 'Les transcriptions ne sont pas gardées pour cette activité (réglages de l\'activité, « Garder les transcriptions »).';
+$string['report_sources'] = 'Sources : {$a}';
+$string['report_transcripts'] = 'Transcriptions';
+$string['report_unanswered'] = 'Questions auxquelles le cours ne répondait pas';
+$string['report_unanswered_help'] = 'Anonymes. Ce que les étudiants ont cherché en vain dans les documents du cours : des pistes pour compléter le cours.';
+$string['retentiondays'] = 'Conserver les conversations (jours)';
+$string['retentiondays_help'] = 'Après ce délai, les questions et réponses sont effacées sur la plateforme ; Moodle ne garde que les chiffres (durée, nombre de questions) utiles à l\'achèvement. 0 les garde jusqu\'à la suppression de l\'activité.';
+$string['reuseprovider'] = 'Réutiliser les documents de cours déjà indexés par le fournisseur d\'IA RAGFlow';
+$string['reuseprovider_desc'] = 'Si le plugin aiprovider_ragflow est installé, utilise le même serveur RAGFlow et indexe déjà un cours, sa base est utilisée au lieu d\'envoyer le cours une seconde fois. Sinon, ce plugin fonctionne seul.';
+$string['settings_platform'] = 'Plateforme Jumeaux';
+$string['settings_platform_desc'] = 'La plateforme qui fait vivre les jumeaux (voix, visage, conversation). Autorisez son adresse dans la sécurité HTTP de Moodle si besoin.';
+$string['settings_rag'] = 'Documents des cours (RAGFlow)';
+$string['settings_rag_desc'] = 'Les cours qui contiennent une activité Jumeau sont indexés dans RAGFlow (une base par cours) ; le jumeau répond à partir de ces documents et affiche ses sources. Sans RAGFlow, le jumeau répond sans les documents du cours.';
+$string['start'] = 'Ouvrir la conversation';
+$string['stat_conversations'] = 'conversations';
+$string['stat_minutes'] = 'minutes de conversation';
+$string['stat_questions'] = 'questions';
+$string['stat_students'] = 'étudiants';
+$string['stat_unanswered'] = 'questions hors du cours';
+$string['stat_voiceonly'] = 'en voix seule (visage occupé)';
+$string['state_documents'] = 'Documents du cours pour le jumeau : {$a->ready} prêts, {$a->indexing} en cours d\'indexation, {$a->failed} en échec.';
+$string['state_nocourse'] = 'Cette activité n\'utilise pas les documents du cours.';
+$string['state_provider'] = '(indexés par le fournisseur d\'IA RAGFlow)';
+$string['task_pull_sessions'] = 'Conversations des jumeaux : chiffres et conservation';
+$string['task_refresh_status'] = 'Jumeau : état d\'indexation des documents de cours';
+$string['task_sync_courses'] = 'Jumeau : envoi des documents de cours à RAGFlow';
+$string['teacherpanel'] = 'Pour l\'enseignant';
+$string['transcript'] = 'Garder les transcriptions';
+$string['transcript_help'] = 'Désactivé : vous voyez des statistiques et, de façon anonyme, les questions auxquelles le cours ne répondait pas. Activé : vous voyez aussi chaque conversation, étudiant par étudiant ; les étudiants en sont prévenus avant de démarrer.';
+$string['twin'] = 'Jumeau';
+$string['twin_help'] = 'Les jumeaux numériques des enseignants de ce cours (le vôtre compris), créés sur la plateforme Jumeaux.';
+$string['twin_voiceonly'] = '- voix seule, pas encore de visage';
+$string['usecourse'] = 'Répondre à partir des documents du cours';
+$string['usecourse_help'] = 'Le jumeau cherche dans les fichiers, livres et pages du cours (indexés dans RAGFlow), répond à partir d\'eux et affiche ses sources ; quand le cours ne traite pas une question, il le dit.';
+$string['view_ai'] = 'Ce jumeau est une intelligence artificielle, avec la voix et le visage de votre enseignant. Il répond à partir des documents du cours et peut se tromper : vérifiez les points importants auprès de votre enseignant.';
+$string['view_devices'] = 'Autorisez le micro quand votre navigateur le demande. La caméra est facultative.';
+$string['view_intro'] = 'Posez vos questions à voix haute sur le cours : le jumeau vous répond à l\'oral et affiche les documents du cours sur lesquels il s\'appuie.';
+$string['view_transcript'] = 'Votre enseignant garde les transcriptions écrites des conversations de cette activité.';
+$string['voiceonly'] = 'voix seule';
