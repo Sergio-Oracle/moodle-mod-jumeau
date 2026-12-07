@@ -92,7 +92,8 @@ final class jumeau_test extends \advanced_testcase {
     public function test_start_conversation(): void {
         global $DB, $SITE;
         $course = $this->getDataGenerator()->create_course(['fullname' => 'Introduction au droit']);
-        $jumeau = $this->getDataGenerator()->create_module('jumeau', ['course' => $course->id, 'transcript' => 1]);
+        $jumeau = $this->getDataGenerator()->create_module('jumeau', ['course' => $course->id, 'transcript' => 1,
+            'contact' => "  prof.diallo@example.edu \n 77 000 00 00 "]);
         $cm = get_coursemodule_from_instance('jumeau', $jumeau->id);
         $user = $this->getDataGenerator()->create_user(['firstname' => 'Aminata', 'email' => 'aminata@example.edu']);
         // Course already indexed by this plugin.
@@ -112,6 +113,8 @@ final class jumeau_test extends \advanced_testcase {
         $this->assertSame('Introduction au droit', $sent['course_name']);
         $this->assertSame(format_string($SITE->fullname), $sent['institution']);
         $this->assertTrue($sent['transcript']);
+        // Teacher's contact details (given by the twin only on request), on one line.
+        $this->assertSame('prof.diallo@example.edu 77 000 00 00', $sent['contact']);
         $this->assertSame(['ds42'], $sent['rag']['dataset_ids']);
         $this->assertSame('ragflow-testkey-1234', $sent['rag']['api_key']);
         $this->assertTrue($DB->record_exists('jumeau_conv', ['sessionid' => 'sess1', 'userid' => $user->id]));

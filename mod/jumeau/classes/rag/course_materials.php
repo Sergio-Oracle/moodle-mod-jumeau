@@ -18,7 +18,8 @@ namespace mod_jumeau\rag;
 
 /**
  * Finds the documents of a course that can be sent to RAGFlow: files of File and Folder activities,
- * Book chapters and Page contents (the latter two are sent as HTML).
+ * Book chapters and Page contents (the latter two are sent as HTML). Videos, audio recordings and images are
+ * eligible too: the Jumeaux platform turns them into text first (timestamped speech, slides and pictures described).
  *
  * @package    mod_jumeau
  * @copyright  2026 UN-CHK
@@ -29,7 +30,7 @@ class course_materials {
      * Documents of a course, indexed by their stable key.
      *
      * Each entry: itemkey, filename (name sent to RAGFlow), extension, title (activity), section, module,
-     * contenthash, filesize, file (stored_file or null), html (string or null).
+     * contenthash, filesize, file (stored_file or null), html (string or null), media (video, audio, image or null).
      *
      * @param \stdClass $course Course record.
      * @return array[] Eligible documents (see {@see self::skipped()} for those left out).
@@ -62,11 +63,28 @@ class course_materials {
         $includerestricted = (bool) \mod_jumeau\config::get('includerestricted', 0);
         $extensions = \mod_jumeau\config::extensions();
         $maxbytes = (int) \mod_jumeau\config::get('maxfilemb', 100) * 1024 * 1024;
+        $mediaextensions = \mod_jumeau\config::media_extensions();
+        $maxmediabytes = (int) \mod_jumeau\config::get('maxmediamb', 500) * 1024 * 1024;
         $modinfo = get_fast_modinfo($course);
         $fs = get_file_storage();
 
-        $consider = function (array $item) use (&$eligible, &$skipped, $extensions, $maxbytes) {
-            if (!in_array($item['extension'], $extensions, true)) {
+        $consider = function (array $item) use (
+            &$eligible,
+            &$skipped,
+            $extensions,
+            $maxbytes,
+            $mediaextensions,
+            $maxmediabytes
+) {
+            $item['media'] = null;
+            if (in_array($item['extension'], $mediaextensions, true) && $item['file']) {
+                if ($item['filesize'] > $maxmediabytes) {
+                    $skipped[] = ['filename' => $item['filename'], 'reason' => 'size'];
+                } else {
+                    $item['media'] = \mod_jumeau\config::media_kind($item['extension']);
+                    $eligible[$item['itemkey']] = $item;
+                }
+            } else if (!in_array($item['extension'], $extensions, true)) {
                 $skipped[] = ['filename' => $item['filename'], 'reason' => 'type'];
             } else if ($item['filesize'] > $maxbytes) {
                 $skipped[] = ['filename' => $item['filename'], 'reason' => 'size'];

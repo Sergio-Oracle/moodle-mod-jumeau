@@ -72,6 +72,8 @@ class conversations {
             'learner_name' => \core_text::substr((string) $user->firstname, 0, 120),
             'transcript' => (bool) $jumeau->transcript,
             'rag' => $rag,
+            // Teacher's contact details: the twin gives them only if the student asks.
+            'contact' => (string) ($jumeau->contact ?? ''),
         ]);
         $now = time();
         $DB->insert_record('jumeau_conv', (object) [

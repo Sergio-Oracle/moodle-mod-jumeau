@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/jumeau/db" VERSION="20261108" COMMENT="Teacher's digital twin"
+<XMLDB PATH="mod/jumeau/db" VERSION="20261207" COMMENT="Teacher's digital twin"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -15,6 +15,7 @@
         <FIELD NAME="personaname" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Name shown when the platform is unreachable"/>
         <FIELD NAME="usecourse" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Answers grounded in the course documents"/>
         <FIELD NAME="transcript" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Keep transcripts visible to teachers"/>
+        <FIELD NAME="contact" TYPE="char" LENGTH="300" NOTNULL="false" SEQUENCE="false" COMMENT="Teacher's contact details, given by the twin only when a student asks"/>
         <FIELD NAME="retentiondays" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="180" SEQUENCE="false"/>
         <FIELD NAME="completionminutes" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Completion: minutes of conversation"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -73,7 +74,8 @@
         <FIELD NAME="filesize" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="datasetid" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="documentid" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
-        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="indexing" SEQUENCE="false" COMMENT="indexing, ready or failed"/>
+        <FIELD NAME="mediajob" TYPE="char" LENGTH="40" NOTNULL="false" SEQUENCE="false" COMMENT="Platform job turning a video, audio or image into text"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="indexing" SEQUENCE="false" COMMENT="transcribing, indexing, ready or failed"/>
         <FIELD NAME="layout" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="Plain Text" SEQUENCE="false"/>
         <FIELD NAME="chunks" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="attempts" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

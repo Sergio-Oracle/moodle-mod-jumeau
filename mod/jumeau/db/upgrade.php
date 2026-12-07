@@ -1,0 +1,52 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Teacher's digital twin: database upgrades.
+ *
+ * @package    mod_jumeau
+ * @copyright  2026 UN-CHK
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * Upgrade the plugin tables.
+ *
+ * @param int $oldversion Installed version.
+ * @return bool
+ */
+function xmldb_jumeau_upgrade($oldversion) {
+    global $DB;
+    $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026120700) {
+        // Teacher's contact details (given by the twin only when a student asks).
+        $table = new xmldb_table('jumeau');
+        $field = new xmldb_field('contact', XMLDB_TYPE_CHAR, '300', null, null, null, null, 'transcript');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // Videos, audio recordings and images turned into text by the platform before indexing.
+        $table = new xmldb_table('jumeau_doc');
+        $field = new xmldb_field('mediajob', XMLDB_TYPE_CHAR, '40', null, null, null, null, 'documentid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_mod_savepoint(true, 2026120700, 'jumeau');
+    }
+
+    return true;
+}

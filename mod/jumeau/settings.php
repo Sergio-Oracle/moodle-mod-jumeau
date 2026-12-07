@@ -80,6 +80,20 @@ if ($ADMIN->fulltree) {
         \mod_jumeau\config::DEFAULT_EXTENSIONS
     ));
     $settings->add(new admin_setting_configtext(
+        'mod_jumeau/mediaextensions',
+        get_string('mediaextensions', 'mod_jumeau'),
+        get_string('mediaextensions_desc', 'mod_jumeau'),
+        \mod_jumeau\config::DEFAULT_MEDIA_EXTENSIONS
+    ));
+    $settings->add(new admin_setting_configtext(
+        'mod_jumeau/maxmediamb',
+        get_string('maxmediamb', 'mod_jumeau'),
+        get_string('maxmediamb_desc', 'mod_jumeau'),
+        500,
+        PARAM_INT,
+        5
+    ));
+    $settings->add(new admin_setting_configtext(
         'mod_jumeau/maxfilemb',
         get_string('maxfilemb', 'mod_jumeau'),
         get_string('maxfilemb_desc', 'mod_jumeau'),
