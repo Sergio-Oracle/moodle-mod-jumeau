@@ -37,6 +37,7 @@ class refresh_status extends \core\task\scheduled_task {
         if (config::is_configured()) {
             mtrace('mod_jumeau: ' . json_encode(indexer::refresh_media()));
             mtrace('mod_jumeau: ' . json_encode(indexer::refresh_status()));
+            mtrace('mod_jumeau: ' . json_encode(indexer::refresh_raw()));
         }
     }
 }

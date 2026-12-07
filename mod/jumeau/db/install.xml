@@ -75,6 +75,9 @@
         <FIELD NAME="datasetid" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="documentid" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="mediajob" TYPE="char" LENGTH="40" NOTNULL="false" SEQUENCE="false" COMMENT="Platform job turning a video, audio or image into text"/>
+        <FIELD NAME="rawdocid" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Original media file given to RAGFlow (its own vision and speech models)"/>
+        <FIELD NAME="rawstatus" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="indexing, ready or failed"/>
+        <FIELD NAME="rawerror" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="indexing" SEQUENCE="false" COMMENT="transcribing, indexing, ready or failed"/>
         <FIELD NAME="layout" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="Plain Text" SEQUENCE="false"/>
         <FIELD NAME="chunks" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

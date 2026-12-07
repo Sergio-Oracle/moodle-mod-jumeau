@@ -31,8 +31,18 @@ class config {
     /** @var string Default extensions sent to RAGFlow. */
     public const DEFAULT_EXTENSIONS = 'pdf,docx,doc,pptx,ppt,txt,md,html,htm';
 
-    /** @var string Videos, audio recordings and images turned into text by the platform before indexing. */
-    public const DEFAULT_MEDIA_EXTENSIONS = 'mp4,m4v,mov,webm,mkv,mp3,wav,m4a,aac,ogg,oga,opus,flac,png,jpg,jpeg,gif,webp';
+    /** @var string Videos, audio recordings, images and H5P activities turned into text by the platform first. */
+    public const DEFAULT_MEDIA_EXTENSIONS = 'mp4,m4v,mov,webm,mkv,mp3,wav,m4a,aac,ogg,oga,opus,flac,png,jpg,jpeg,gif,webp,h5p';
+
+    /** @var string[] Subtitle files, read as timestamped text. */
+    public const SUBTITLE_EXTENSIONS = ['vtt', 'srt'];
+
+    /**
+     * @var string[] Media RAGFlow can index itself (picture parser: images with OCR and a vision model, videos with a
+     * vision model; audio parser: a speech-to-text model). Other formats are not accepted by RAGFlow.
+     */
+    public const RAGFLOW_MEDIA = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'wav', 'mp3', 'aac', 'flac',
+        'ogg', 'mp4', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', 'wmv'];
 
     /** @var string[] Kind of each media extension. */
     public const MEDIA_KINDS = [
@@ -42,6 +52,7 @@ class config {
         'opus' => 'audio', 'flac' => 'audio', 'wma' => 'audio',
         'png' => 'image', 'jpg' => 'image', 'jpeg' => 'image', 'gif' => 'image', 'webp' => 'image', 'bmp' => 'image',
         'tif' => 'image', 'tiff' => 'image',
+        'h5p' => 'h5p',
     ];
 
     /**
@@ -168,7 +179,17 @@ class config {
     }
 
     /**
-     * Kind of a media file: video, audio or image (null for a document).
+     * Whether the original media file is also sent to RAGFlow, to be indexed by its own models.
+     *
+     * @param string $extension Extension without dot.
+     * @return bool
+     */
+    public static function send_raw_media(string $extension): bool {
+        return (bool) self::get('rawmedia', 1) && in_array(strtolower($extension), self::RAGFLOW_MEDIA, true);
+    }
+
+    /**
+     * Kind of a media file: video, audio, image or h5p (null for a document).
      *
      * @param string $extension Extension without dot.
      * @return string|null

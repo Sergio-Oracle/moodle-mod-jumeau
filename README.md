@@ -60,6 +60,36 @@ unique. Si le visage animé est occupé par une autre conversation, il continue 
 - Il donne toujours les statistiques et, de façon anonyme, les **questions auxquelles le cours ne répondait pas**.
 - Si l'activité garde les transcriptions, il donne aussi chaque conversation, étudiant par étudiant.
 
+## Contenus des cours pris en compte (multimodal)
+
+| Contenu | Où le plugin le trouve | Ce que le jumeau en retire |
+|---|---|---|
+| Documents (PDF, Word, PowerPoint, texte, HTML) | Fichier, Dossier, Page, Livre, fichiers insérés dans les Pages et Livres | Le texte, indexé par RAGFlow |
+| Vidéos (mp4, mov, webm, mkv...) | Fichier, Dossier, vidéos insérées dans les Pages et Livres, liens directs vers un fichier vidéo | Paroles transcrites et horodatées, diapositives et écrans décrits |
+| Audios (mp3, wav, m4a, ogg...) | Mêmes endroits | Paroles transcrites et horodatées |
+| Images (png, jpg, gif, webp) | Mêmes endroits (les images insérées de moins de 20 Ko, icônes et puces, sont ignorées) | Texte recopié et schéma décrit |
+| Activités H5P | Activité « H5P » de Moodle (paquet .h5p) | Textes, questions et réponses du contenu (sans les libellés d'interface), puis ses médias |
+| Sous-titres (.vtt, .srt) | Fichier, Dossier, fichiers insérés | Texte horodaté |
+| Vidéos YouTube, Vimeo, Dailymotion | Activité URL, liens et lecteurs insérés dans les Pages et Livres | Titre, auteur et description ; le contenu n'est pas lisible depuis un serveur |
+
+Les vidéos, audios, images et paquets H5P sont convertis en texte par la plateforme Jumeaux (reconnaissance
+vocale et modèle de vision), puis ce texte est indexé comme un document sous le nom du média, par exemple
+« Cours 3 (vidéo) ». Les médias en lien sont téléchargés par Moodle, avec ses règles de sécurité HTTP.
+
+**Médias d'origine aussi dans RAGFlow** (réglage « Envoyer aussi les médias d'origine à RAGFlow », activé par
+défaut). Le fichier d'origine est en plus ajouté à la base du cours, pour que RAGFlow l'indexe avec ses propres
+modèles, quand il sait lire le format : images jpg, png, gif, bmp, tif, webp ; audios wav, mp3, aac, flac, ogg ;
+vidéos mp4, mov, mkv, avi, mpeg, wmv. Ce suivi est séparé et n'empêche jamais le texte de la plateforme.
+
+Il faut pour cela, dans RAGFlow (*Paramètres du modèle* ou *Fournisseurs de modèles*) :
+
+| Type de modèle RAGFlow | Sert à | Sans lui |
+|---|---|---|
+| Vision (`image2text`, « Img2txt ») | Décrire les images dont l'OCR trouve peu de texte, et résumer les vidéos (3 images de la vidéo) | Images : seul le texte lu par l'OCR est indexé ; vidéos : échec |
+| Transcription audio (`speech2text`, « Sequence2txt ») | Transcrire les audios | Audios : échec |
+
+Après avoir réglé ces modèles, le bouton de relance des documents en échec relance aussi les médias d'origine.
+
 ## Données et sécurité
 
 | Donnée | Ce que fait le plugin |
@@ -72,7 +102,7 @@ unique. Si le visage animé est occupé par une autre conversation, il continue 
 
 ## Développement
 
-Les tests PHPUnit (24) passent sur Moodle 4.5.7 et 5.1.8 (installé et vérifié sur 5.3), et le code respecte la norme de codage de Moodle (phpcs).
+Les tests PHPUnit (29) passent sur Moodle 4.5.7 et 5.1.8 (installé et vérifié sur 5.3), et le code respecte la norme de codage de Moodle (phpcs).
 
     php vendor/bin/phpunit --testsuite mod_jumeau_testsuite
 

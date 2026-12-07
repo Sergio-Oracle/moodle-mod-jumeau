@@ -48,5 +48,21 @@ function xmldb_jumeau_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026120700, 'jumeau');
     }
 
+    if ($oldversion < 2026120800) {
+        // Original media files also given to RAGFlow, followed apart from the text made by the platform.
+        $table = new xmldb_table('jumeau_doc');
+        $fields = [
+            new xmldb_field('rawdocid', XMLDB_TYPE_CHAR, '64', null, null, null, null, 'mediajob'),
+            new xmldb_field('rawstatus', XMLDB_TYPE_CHAR, '20', null, null, null, null, 'rawdocid'),
+            new xmldb_field('rawerror', XMLDB_TYPE_TEXT, null, null, null, null, null, 'rawstatus'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_mod_savepoint(true, 2026120800, 'jumeau');
+    }
+
     return true;
 }

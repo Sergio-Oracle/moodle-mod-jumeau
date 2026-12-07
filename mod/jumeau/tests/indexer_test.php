@@ -381,6 +381,7 @@ final class indexer_test extends \advanced_testcase {
     public function test_media_turned_into_text_then_indexed(): void {
         global $DB;
         $course = $this->setup_course(['notes.pdf', 'cours 3.mp4']);
+        set_config('rawmedia', 0, 'mod_jumeau'); // Only the platform's text here (originals: multimodal_test).
         $state = 'running';
         $this->mock->on('POST', '~/api/v1/integration/media$~', [202, ['job_id' => 'm1', 'status' => 'queued',
             'kind' => 'video', 'progress' => 0, 'duration_s' => 0, 'text' => null, 'error' => null]]);
@@ -428,6 +429,7 @@ final class indexer_test extends \advanced_testcase {
     public function test_failed_media_is_reported_then_sent_again(): void {
         global $DB;
         $course = $this->setup_course(['entretien.mp3']);
+        set_config('rawmedia', 0, 'mod_jumeau');
         $this->mock->on('POST', '~/api/v1/integration/media$~', [202, ['job_id' => 'm2', 'status' => 'queued',
             'kind' => 'audio', 'progress' => 0, 'duration_s' => 0, 'text' => null, 'error' => null]]);
         $this->mock->on('GET', '~/api/v1/integration/media/m2$~', [200, ['job_id' => 'm2', 'status' => 'failed',

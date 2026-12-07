@@ -27,9 +27,16 @@ namespace mod_jumeau\rag;
  * Extraction starts with the fast "Plain Text" layout. A document that gives no fragment (scanned PDF)
  * is retried automatically with layout analysis and OCR (DeepDOC), which is slower.
  *
- * Videos, audio recordings and images are first sent to the Jumeaux platform, which turns them into text
- * (timestamped speech, slides and pictures described; status "transcribing"); that text is then sent to RAGFlow
- * like any document, under the media's name ("Lesson 3 (video)").
+ * Videos, audio recordings, images and H5P activities are first sent to the Jumeaux platform, which turns them into
+ * text (timestamped speech, slides and pictures described, texts and questions of the activity; status
+ * "transcribing"); that text is then sent to RAGFlow like any document, under the media's name ("Lesson 3 (video)").
+ * When RAGFlow can read the format, the original file is sent to it as well (setting "rawmedia"), so that its own
+ * vision and speech-to-text models index it too; that copy is followed separately (rawdocid, rawstatus) and never
+ * blocks the text made by the platform.
+ *
+ * Media linked from the course (URL activities, links and players in Pages and Books) are downloaded by Moodle,
+ * which applies its own HTTP security rules, then treated the same way. A video page of a hosting site (YouTube,
+ * Vimeo, Dailymotion) is indexed by its title, author and description (oEmbed), its content not being readable.
  *
  * @package    mod_jumeau
  * @copyright  2026 UN-CHK
@@ -203,6 +210,9 @@ class indexer {
                     continue;
                 }
                 try {
+                    if (($m['link'] ?? null) === 'video') {
+                        $m['html'] = self::link_text($m);
+                    }
                     $handle = $m['file'] ? $m['file']->get_content_file_handle() : null;
                     try {
                         $documentid = $client->upload($datasetid, $m['filename'], $handle ?? $m['html']);
@@ -263,9 +273,10 @@ class indexer {
                 }
             }
             foreach ($plan['remove'] as $row) {
-                if ($row->documentid !== '') {
+                $ids = array_values(array_filter([$row->documentid, (string) ($row->rawdocid ?? '')], 'strlen'));
+                if ($ids) {
                     try {
-                        $client->delete_documents($row->datasetid, [$row->documentid]);
+                        $client->delete_documents($row->datasetid, $ids);
                     } catch (ragflow_exception $e) {
                         debugging('mod_jumeau: document already absent: ' . $e->getMessage(), DEBUG_DEVELOPER);
                     }
@@ -295,8 +306,16 @@ class indexer {
      */
     private static function send_media(int $courseid, string $datasetid, array $m, array &$errors): bool {
         global $DB;
+        $path = null;
         try {
-            $handle = $m['file']->get_content_file_handle();
+            if ($m['file']) {
+                $open = fn() => $m['file']->get_content_file_handle();
+            } else {
+                // Media linked from the course: downloaded once, then given to the platform (and to RAGFlow).
+                $path = self::download((string) $m['url'], (int) \mod_jumeau\config::get('maxmediamb', 500) * 1024 * 1024);
+                $open = fn() => fopen($path, 'rb');
+            }
+            $handle = $open();
             try {
                 $job = \mod_jumeau\config::platform()->submit_media($handle, $m['filename']);
             } finally {
@@ -304,30 +323,150 @@ class indexer {
                     fclose($handle);
                 }
             }
-        } catch (\mod_jumeau\jumeaux_exception $e) {
+            $row = $DB->get_record('jumeau_doc', ['courseid' => $courseid, 'itemkey' => $m['itemkey']]);
+            if ($row) {
+                self::forget_media_job($row); // An earlier transcription of a replaced file is no longer needed.
+            }
+            $record = (object) [
+                'courseid' => $courseid, 'itemkey' => $m['itemkey'], 'filename' => $m['filename'],
+                'title' => $m['title'], 'section' => $m['section'], 'module' => $m['module'],
+                // A linked media has size 0: its address is its identity.
+                'contenthash' => $m['contenthash'], 'filesize' => $m['filesize'],
+                'datasetid' => $datasetid, 'documentid' => $row ? $row->documentid : '', 'mediajob' => (string) $job['job_id'],
+                'status' => 'transcribing', 'layout' => self::FAST_LAYOUT, 'chunks' => 0, 'attempts' => 0, 'error' => null,
+                'rawdocid' => null, 'rawstatus' => null, 'rawerror' => null, 'timemodified' => time(),
+            ];
+            // The original file goes to RAGFlow as well, for its own vision and speech-to-text models.
+            if (\mod_jumeau\config::send_raw_media($m['extension'])) {
+                foreach (self::send_raw($datasetid, $m['filename'], $open) as $field => $value) {
+                    $record->$field = $value;
+                }
+            }
+            if ($row) {
+                $record->id = $row->id;
+                $DB->update_record('jumeau_doc', $record);
+                if (!empty($row->rawdocid) && $row->rawdocid !== $record->rawdocid) {
+                    try {
+                        \mod_jumeau\config::client()->delete_documents($row->datasetid, [$row->rawdocid]); // Replaced file.
+                    } catch (ragflow_exception $e) {
+                        debugging('mod_jumeau: old media not removed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    }
+                }
+            } else {
+                $record->timecreated = time();
+                $DB->insert_record('jumeau_doc', $record);
+            }
+            return true;
+        } catch (\mod_jumeau\jumeaux_exception | \moodle_exception $e) {
             $errors[] = ['file' => $m['filename'], 'error' => \core_text::substr($e->getMessage(), 0, 300)];
             return false;
+        } finally {
+            if ($path && file_exists($path)) {
+                unlink($path);
+            }
         }
-        $row = $DB->get_record('jumeau_doc', ['courseid' => $courseid, 'itemkey' => $m['itemkey']]);
-        if ($row) {
-            self::forget_media_job($row); // An earlier transcription of a replaced file is no longer needed.
+    }
+
+    /**
+     * Send the original media file to RAGFlow (picture or audio parser, chosen by RAGFlow from the extension).
+     *
+     * @param string $datasetid Knowledge base of the course.
+     * @param string $filename File name, with its extension.
+     * @param callable $open Returns an open handle on the content.
+     * @return array rawdocid, rawstatus (indexing or failed) and rawerror.
+     */
+    private static function send_raw(string $datasetid, string $filename, callable $open): array {
+        $client = \mod_jumeau\config::client();
+        $handle = $open();
+        try {
+            $id = $client->upload($datasetid, $filename, $handle);
+        } catch (ragflow_exception $e) {
+            return ['rawdocid' => null, 'rawstatus' => 'failed', 'rawerror' => \core_text::substr($e->getMessage(), 0, 300)];
+        } finally {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
         }
-        $record = (object) [
-            'courseid' => $courseid, 'itemkey' => $m['itemkey'], 'filename' => $m['filename'],
-            'title' => $m['title'], 'section' => $m['section'], 'module' => $m['module'],
-            'contenthash' => $m['contenthash'], 'filesize' => $m['filesize'],
-            'datasetid' => $datasetid, 'documentid' => $row ? $row->documentid : '', 'mediajob' => (string) $job['job_id'],
-            'status' => 'transcribing', 'layout' => self::FAST_LAYOUT, 'chunks' => 0, 'attempts' => 0, 'error' => null,
-            'timemodified' => time(),
+        try {
+            $client->parse($datasetid, [$id]);
+        } catch (ragflow_exception $e) {
+            return ['rawdocid' => $id, 'rawstatus' => 'failed', 'rawerror' => \core_text::substr($e->getMessage(), 0, 300)];
+        }
+        return ['rawdocid' => $id, 'rawstatus' => 'indexing', 'rawerror' => null];
+    }
+
+    /**
+     * Download a media linked from a course, with Moodle's HTTP security rules (blocked hosts and ports).
+     *
+     * @param string $url Address.
+     * @param int $maxbytes Largest size accepted.
+     * @return string Path of the downloaded file (request directory, removed at the end of the request).
+     * @throws \moodle_exception When the download fails or the file is too large.
+     */
+    private static function download(string $url, int $maxbytes): string {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+        $path = make_request_directory() . '/media';
+        $curl = new \curl();
+        $result = $curl->download_one($url, null, ['filepath' => $path, 'timeout' => 900, 'connecttimeout' => 20,
+            'CURLOPT_MAXFILESIZE' => $maxbytes]);
+        $code = (int) ($curl->get_info()['http_code'] ?? 0);
+        $size = file_exists($path) ? (int) filesize($path) : 0;
+        if ($result !== true || $code >= 400 || $size === 0 || $size > $maxbytes) {
+            if (file_exists($path)) {
+                unlink($path);
+            }
+            $detail = $size > $maxbytes ? get_string('error_toolarge', 'mod_jumeau')
+                : (is_string($result) && $result !== '' ? $result : 'HTTP ' . $code);
+            throw new \moodle_exception('error_download', 'mod_jumeau', '', ['url' => $url, 'detail' => $detail]);
+        }
+        return $path;
+    }
+
+    /**
+     * Text indexed for a video page of a hosting site: title, author and description given by the site (oEmbed).
+     *
+     * @param array $m Course material (link = video).
+     * @return string
+     */
+    public static function link_text(array $m): string {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+        $url = (string) $m['url'];
+        $host = course_materials::video_host($url);
+        $endpoints = [
+            'youtube' => 'https://www.youtube.com/oembed?format=json&url=',
+            'vimeo' => 'https://vimeo.com/api/oembed.json?url=',
+            'dailymotion' => 'https://www.dailymotion.com/services/oembed?format=json&url=',
         ];
-        if ($row) {
-            $record->id = $row->id;
-            $DB->update_record('jumeau_doc', $record);
-        } else {
-            $record->timecreated = time();
-            $DB->insert_record('jumeau_doc', $record);
+        $info = [];
+        if ($host && isset($endpoints[$host])) {
+            $curl = new \curl();
+            $body = $curl->get($endpoints[$host] . rawurlencode($url), null, ['timeout' => 20, 'connecttimeout' => 10]);
+            if (!$curl->get_errno() && (int) ($curl->get_info()['http_code'] ?? 0) === 200) {
+                $info = json_decode((string) $body, true) ?: [];
+            }
         }
-        return true;
+        $clean = fn($v) => trim(preg_replace('~\\s+~', ' ', html_entity_decode(strip_tags((string) $v), ENT_QUOTES, 'UTF-8')));
+        $a = [
+            'title' => $clean($info['title'] ?? '') ?: $m['title'],
+            'author' => $clean($info['author_name'] ?? ''),
+            'site' => $clean($info['provider_name'] ?? '') ?: ucfirst((string) $host),
+            'url' => $url,
+            'activity' => $m['title'],
+            'section' => $m['section'],
+        ];
+        $lines = [get_string('linktext_title', 'mod_jumeau', $a)];
+        if ($a['author'] !== '') {
+            $lines[] = get_string('linktext_author', 'mod_jumeau', $a);
+        }
+        $lines[] = get_string('linktext_where', 'mod_jumeau', $a);
+        $description = $clean($info['description'] ?? '');
+        if ($description !== '') {
+            $lines[] = get_string('linktext_description', 'mod_jumeau', \core_text::substr($description, 0, 2000));
+        }
+        $lines[] = get_string('linktext_note', 'mod_jumeau');
+        return implode("\n", $lines) . "\n";
     }
 
     /**
@@ -355,7 +494,7 @@ class indexer {
      */
     public static function media_text_name(string $filename, string $kind): string {
         $stem = pathinfo($filename, PATHINFO_FILENAME);
-        $label = in_array($kind, ['video', 'audio', 'image'], true) ? get_string('mediakind_' . $kind, 'mod_jumeau') : $kind;
+        $label = in_array($kind, ['video', 'audio', 'image', 'h5p'], true) ? get_string('mediakind_' . $kind, 'mod_jumeau') : $kind;
         return course_materials::clean_name($stem . ' (' . $label . ').txt');
     }
 
@@ -534,6 +673,65 @@ class indexer {
     }
 
     /**
+     * Follow the original media files given to RAGFlow (indexed by its own vision and speech-to-text models).
+     *
+     * A failure (usually no default vision or speech-to-text model in RAGFlow) is kept with RAGFlow's message and
+     * relaunched by {@see self::retry_failed()} once the model is configured.
+     *
+     * @param int|null $courseid Restrict to one course.
+     * @return array Counters.
+     */
+    public static function refresh_raw(?int $courseid = null): array {
+        global $DB;
+        $conditions = ['rawstatus' => 'indexing'];
+        if ($courseid) {
+            $conditions['courseid'] = $courseid;
+        }
+        $pending = $DB->get_records('jumeau_doc', $conditions);
+        if (!$pending) {
+            return ['raw' => 0];
+        }
+        $client = \mod_jumeau\config::client();
+        $bydataset = [];
+        foreach ($pending as $row) {
+            $bydataset[$row->datasetid][] = $row;
+        }
+        $counts = ['raw' => count($pending), 'raw_ready' => 0, 'raw_failed' => 0];
+        foreach ($bydataset as $datasetid => $rows) {
+            try {
+                $remote = [];
+                foreach ($client->documents($datasetid) as $d) {
+                    $remote[$d['id']] = $d;
+                }
+            } catch (ragflow_exception $e) {
+                continue;
+            }
+            foreach ($rows as $row) {
+                $d = $remote[$row->rawdocid] ?? null;
+                $update = (object) ['id' => $row->id];
+                if (!$d) {
+                    $update->rawdocid = null;
+                    $update->rawstatus = null; // Deleted in RAGFlow by hand.
+                } else if (($d['run'] ?? '') === 'DONE') {
+                    $chunks = (int) ($d['chunk_count'] ?? 0);
+                    $update->rawstatus = $chunks ? 'ready' : 'failed';
+                    $update->rawerror = $chunks ? null : get_string('error_notext', 'mod_jumeau');
+                    $counts[$chunks ? 'raw_ready' : 'raw_failed']++;
+                } else if (in_array($d['run'] ?? '', ['FAIL', 'CANCEL'], true)) {
+                    $update->rawstatus = 'failed';
+                    $message = trim($d['progress_msg'] ?? '') ?: get_string('error_indexfailed', 'mod_jumeau');
+                    $update->rawerror = \core_text::substr(get_string('error_rawmedia', 'mod_jumeau', $message), -500);
+                    $counts['raw_failed']++;
+                } else {
+                    continue;
+                }
+                $DB->update_record('jumeau_doc', $update);
+            }
+        }
+        return $counts;
+    }
+
+    /**
      * Relaunch failed, cancelled and never indexed documents of every course.
      *
      * @return int Number of documents relaunched.
@@ -551,6 +749,19 @@ class indexer {
                 $client->parse($row->datasetid, [$row->documentid]);
                 $DB->update_record('jumeau_doc', (object) [
                     'id' => $row->id, 'status' => 'indexing', 'error' => null, 'attempts' => 0, 'timemodified' => time()]);
+                $n++;
+            } catch (ragflow_exception $e) {
+                debugging('mod_jumeau: relaunch impossible: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
+        // Original media files RAGFlow could not index (model configured since).
+        foreach ($DB->get_records('jumeau_doc', ['rawstatus' => 'failed']) as $row) {
+            if (empty($row->rawdocid)) {
+                continue;
+            }
+            try {
+                $client->parse($row->datasetid, [$row->rawdocid]);
+                $DB->update_record('jumeau_doc', (object) ['id' => $row->id, 'rawstatus' => 'indexing', 'rawerror' => null]);
                 $n++;
             } catch (ragflow_exception $e) {
                 debugging('mod_jumeau: relaunch impossible: ' . $e->getMessage(), DEBUG_DEVELOPER);
@@ -586,6 +797,9 @@ class indexer {
             $remote = array_flip(array_column($client->documents($dataset->datasetid), 'id'));
             $known = [];
             foreach ($DB->get_records('jumeau_doc', ['courseid' => $dataset->courseid]) as $row) {
+                if (!empty($row->rawdocid)) {
+                    $known[$row->rawdocid] = true; // Original media file given to RAGFlow.
+                }
                 if ($row->status === 'transcribing' || $row->documentid === '') {
                     continue; // Media still being turned into text: nothing in RAGFlow yet.
                 }
