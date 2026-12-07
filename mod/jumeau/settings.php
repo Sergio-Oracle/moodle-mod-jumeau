@@ -85,6 +85,26 @@ if ($ADMIN->fulltree) {
         get_string('mediaextensions_desc', 'mod_jumeau'),
         \mod_jumeau\config::DEFAULT_MEDIA_EXTENSIONS
     ));
+    $settings->add(new admin_setting_configcheckbox(
+        'mod_jumeau/rawmedia',
+        get_string('rawmedia', 'mod_jumeau'),
+        get_string('rawmedia_desc', 'mod_jumeau'),
+        1
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'mod_jumeau/indexlinks',
+        get_string('indexlinks', 'mod_jumeau'),
+        get_string('indexlinks_desc', 'mod_jumeau'),
+        1
+    ));
+    $settings->add(new admin_setting_configtext(
+        'mod_jumeau/minimagekb',
+        get_string('minimagekb', 'mod_jumeau'),
+        get_string('minimagekb_desc', 'mod_jumeau'),
+        20,
+        PARAM_INT,
+        5
+    ));
     $settings->add(new admin_setting_configtext(
         'mod_jumeau/maxmediamb',
         get_string('maxmediamb', 'mod_jumeau'),
