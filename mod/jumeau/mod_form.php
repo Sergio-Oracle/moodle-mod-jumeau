@@ -95,9 +95,12 @@ class mod_jumeau_mod_form extends moodleform_mod {
         $mform->addHelpButton('personaid', 'twin', 'mod_jumeau');
         $coursecontext = context_course::instance($this->current->course ?? $this->get_course()->id);
         if (has_capability('mod/jumeau:managetwin', $coursecontext) && \mod_jumeau\config::has_platform()) {
-            $link = html_writer::link(new moodle_url('/mod/jumeau/manage.php', ['course' => $coursecontext->instanceid,
-                'sesskey' => sesskey()]), get_string('managetwin', 'mod_jumeau'),
-                ['target' => '_blank', 'class' => 'btn btn-secondary']);
+            $link = html_writer::link(
+                new moodle_url('/mod/jumeau/manage.php', ['course' => $coursecontext->instanceid,
+                'sesskey' => sesskey()]),
+                get_string('managetwin', 'mod_jumeau'),
+                ['target' => '_blank', 'class' => 'btn btn-secondary']
+            );
             $mform->addElement('static', 'managetwin', '', $link . html_writer::div(
                 get_string('managetwin_help', 'mod_jumeau'),
                 'form-text text-muted mt-1'
@@ -107,6 +110,16 @@ class mod_jumeau_mod_form extends moodleform_mod {
         $mform->addElement('advcheckbox', 'usecourse', get_string('usecourse', 'mod_jumeau'));
         $mform->setDefault('usecourse', 1);
         $mform->addHelpButton('usecourse', 'usecourse', 'mod_jumeau');
+
+        // Given by the twin only when a student asks how to reach the teacher; pre-filled with the
+        // address of the teacher creating the activity, and editable or clearable.
+        global $USER;
+        $mform->addElement('text', 'contact', get_string('contact', 'mod_jumeau'), ['size' => 50, 'maxlength' => 300]);
+        $mform->setType('contact', PARAM_TEXT);
+        $mform->addHelpButton('contact', 'contact', 'mod_jumeau');
+        if (empty($this->current->instance)) {
+            $mform->setDefault('contact', $USER->email ?? '');
+        }
 
         $mform->addElement('header', 'privacysection', get_string('conversations', 'mod_jumeau'));
         $mform->addElement('advcheckbox', 'transcript', get_string('transcript', 'mod_jumeau'));

@@ -131,6 +131,42 @@ class jumeaux_client {
     }
 
     /**
+     * Send a video, audio recording or image of a course: the platform turns it into text in the background.
+     *
+     * @param resource $handle Open file handle.
+     * @param string $filename Name, with its extension.
+     * @return array job_id, status, kind, progress, duration_s, text, error.
+     */
+    public function submit_media($handle, string $filename): array {
+        return $this->call('POST', '/integration/media', [
+            RequestOptions::MULTIPART => [
+                ['name' => 'name', 'contents' => $filename],
+                ['name' => 'file', 'contents' => $handle, 'filename' => $filename],
+            ],
+            RequestOptions::TIMEOUT => 900,
+        ]);
+    }
+
+    /**
+     * State of a media sent earlier, with its text once done.
+     *
+     * @param string $jobid Job id.
+     * @return array job_id, status (queued, running, done, failed), kind, progress, duration_s, text, error.
+     */
+    public function media_job(string $jobid): array {
+        return $this->call('GET', '/integration/media/' . rawurlencode($jobid));
+    }
+
+    /**
+     * Forget a media on the platform once its text is in the course knowledge base.
+     *
+     * @param string $jobid Job id.
+     */
+    public function delete_media(string $jobid): void {
+        $this->call('DELETE', '/integration/media/' . rawurlencode($jobid), [], false);
+    }
+
+    /**
      * Twins this site may offer. With an e-mail address: only that teacher's twins.
      *
      * @param string|null $owneremail Teacher's e-mail address.

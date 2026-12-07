@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_jumeau';
-$plugin->version = 2026110801;
+$plugin->version = 2026120700;
 $plugin->requires = 2024100100; // Moodle 4.5.
-$plugin->supported = [405, 501];
+$plugin->supported = [405, 503];
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.1.0';
+$plugin->release = '0.2.0';

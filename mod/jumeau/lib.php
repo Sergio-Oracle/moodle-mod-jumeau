@@ -55,6 +55,7 @@ function jumeau_supports($feature) {
 function jumeau_prepare_record(stdClass $data): stdClass {
     $data->usecourse = empty($data->usecourse) ? 0 : 1;
     $data->transcript = empty($data->transcript) ? 0 : 1;
+    $data->contact = \core_text::substr(trim(preg_replace('~\s+~u', ' ', (string) ($data->contact ?? ''))), 0, 300);
     $data->retentiondays = max(0, (int) ($data->retentiondays ?? 180));
     // The form already sets 0 when the rule is unticked (data_postprocessing).
     $data->completionminutes = max(0, (int) ($data->completionminutes ?? 0));

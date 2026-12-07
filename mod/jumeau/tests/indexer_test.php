@@ -374,4 +374,87 @@ final class indexer_test extends \advanced_testcase {
         $this->assertArrayHasKey('skipped', rag\indexer::sync_course(SITEID, false));
         $this->assertArrayHasKey('skipped', rag\indexer::sync_course(999999, false));
     }
+
+    /**
+     * A video goes to the platform first; its text then reaches RAGFlow under the video's name.
+     */
+    public function test_media_turned_into_text_then_indexed(): void {
+        global $DB;
+        $course = $this->setup_course(['notes.pdf', 'cours 3.mp4']);
+        $state = 'running';
+        $this->mock->on('POST', '~/api/v1/integration/media$~', [202, ['job_id' => 'm1', 'status' => 'queued',
+            'kind' => 'video', 'progress' => 0, 'duration_s' => 0, 'text' => null, 'error' => null]]);
+        $this->mock->on('GET', '~/api/v1/integration/media/m1$~', function () use (&$state) {
+            return [200, ['job_id' => 'm1', 'status' => $state, 'kind' => 'video', 'progress' => 1, 'duration_s' => 70,
+                'text' => $state === 'done' ? "Transcription de la video\n[00:00] Le DNS traduit un nom." : null,
+                'error' => null]];
+        });
+        $this->mock->on('DELETE', '~/api/v1/integration/media/m1$~', [204, '']);
+
+        $report = rag\indexer::sync_course($course->id, false);
+        $this->assertSame(2, $report['sent']);
+        // The PDF goes to RAGFlow, the video to the platform (multipart, with its name), not to RAGFlow.
+        $this->assertCount(1, $this->mock->calls('POST', '~/api/v1/datasets/ds\d+/documents$~'));
+        $media = $this->mock->calls('POST', '~/api/v1/integration/media$~');
+        $this->assertCount(1, $media);
+        $this->assertStringContainsString('cours 3.mp4', $media[0]['body']);
+        $row = $DB->get_record('jumeau_doc', ['courseid' => $course->id, 'filename' => 'cours 3.mp4']);
+        $this->assertSame('transcribing', $row->status);
+        $this->assertSame('m1', $row->mediajob);
+        $this->assertSame(2, \mod_jumeau\rag\sources::state((int) $course->id)['indexing']); // PDF + video.
+
+        // Still being transcribed: nothing changes; sending the course again does not resend the video.
+        $this->assertSame(1, rag\indexer::refresh_media()['waiting']);
+        rag\indexer::sync_course($course->id, false);
+        $this->assertCount(1, $this->mock->calls('POST', '~/api/v1/integration/media$~'));
+
+        // Done: the text is indexed as "cours 3 (video).txt", the platform forgets the media.
+        $state = 'done';
+        $this->assertSame(1, rag\indexer::refresh_media()['transcribed']);
+        $uploads = $this->mock->calls('POST', '~/api/v1/datasets/ds\d+/documents$~');
+        $this->assertCount(2, $uploads);
+        $this->assertStringContainsString('cours 3 (video).txt', end($uploads)['body']);
+        $this->assertStringContainsString('Le DNS traduit un nom.', end($uploads)['body']);
+        $row = $DB->get_record('jumeau_doc', ['id' => $row->id]);
+        $this->assertSame('indexing', $row->status);
+        $this->assertNull($row->mediajob);
+        $this->assertNotSame('', $row->documentid);
+        $this->assertCount(1, $this->mock->calls('DELETE', '~/api/v1/integration/media/m1$~'));
+    }
+
+    /**
+     * A media the platform could not read is reported, then sent again by the next pass.
+     */
+    public function test_failed_media_is_reported_then_sent_again(): void {
+        global $DB;
+        $course = $this->setup_course(['entretien.mp3']);
+        $this->mock->on('POST', '~/api/v1/integration/media$~', [202, ['job_id' => 'm2', 'status' => 'queued',
+            'kind' => 'audio', 'progress' => 0, 'duration_s' => 0, 'text' => null, 'error' => null]]);
+        $this->mock->on('GET', '~/api/v1/integration/media/m2$~', [200, ['job_id' => 'm2', 'status' => 'failed',
+            'kind' => 'audio', 'progress' => 0, 'duration_s' => 0, 'text' => null,
+            'error' => 'aucune parole reconnue dans cet enregistrement']]);
+        $this->mock->on('DELETE', '~/api/v1/integration/media/m2$~', [204, '']);
+        rag\indexer::sync_course($course->id, false);
+        $this->assertSame(1, rag\indexer::refresh_media()['failed']);
+        $row = $DB->get_record('jumeau_doc', ['courseid' => $course->id]);
+        $this->assertSame('failed', $row->status);
+        $this->assertStringContainsString('aucune parole reconnue', $row->error);
+        $this->assertSame(0, rag\indexer::retry_failed()); // Nothing in RAGFlow to re-parse...
+        rag\indexer::sync_course($course->id, false); // ...the file itself goes back to the platform.
+        $this->assertCount(2, $this->mock->calls('POST', '~/api/v1/integration/media$~'));
+        $this->assertSame('transcribing', $DB->get_field('jumeau_doc', 'status', ['id' => $row->id]));
+    }
+
+    /**
+     * Media types and size limits come from the site settings.
+     */
+    public function test_media_settings(): void {
+        $course = $this->setup_course(['schema.png', 'film.mkv']);
+        set_config('mediaextensions', 'png', 'mod_jumeau');
+        $scan = rag\course_materials::scan($course);
+        $this->assertSame(['image'], array_values(array_map(fn($m) => $m['media'], $scan['eligible'])));
+        $this->assertSame('film.mkv', $scan['skipped'][0]['filename']);
+        set_config('maxmediamb', 0, 'mod_jumeau');
+        $this->assertSame('size', rag\course_materials::scan($course)['skipped'][0]['reason']);
+    }
 }

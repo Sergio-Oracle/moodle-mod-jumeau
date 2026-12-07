@@ -108,6 +108,8 @@ class sources {
             $source = $DB->record_exists('jumeau_doc', ['courseid' => $courseid]) ? 'own' : 'none';
         }
         $count = fn($status) => $source === 'none' ? 0 : $DB->count_records($table, ['courseid' => $courseid, 'status' => $status]);
-        return ['source' => $source, 'ready' => $count('ready'), 'indexing' => $count('indexing'), 'failed' => $count('failed')];
+        // A video or audio recording being transcribed by the platform counts as being indexed.
+        $indexing = $count('indexing') + ($table === 'jumeau_doc' ? $count('transcribing') : 0);
+        return ['source' => $source, 'ready' => $count('ready'), 'indexing' => $indexing, 'failed' => $count('failed')];
     }
 }

@@ -27,6 +27,10 @@ namespace mod_jumeau\rag;
  * Extraction starts with the fast "Plain Text" layout. A document that gives no fragment (scanned PDF)
  * is retried automatically with layout analysis and OCR (DeepDOC), which is slower.
  *
+ * Videos, audio recordings and images are first sent to the Jumeaux platform, which turns them into text
+ * (timestamped speech, slides and pictures described; status "transcribing"); that text is then sent to RAGFlow
+ * like any document, under the media's name ("Lesson 3 (video)").
+ *
  * @package    mod_jumeau
  * @copyright  2026 UN-CHK
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -68,7 +72,11 @@ class indexer {
             } else if ($bykey[$key]->contenthash !== $m['contenthash'] || (int) $bykey[$key]->filesize !== $m['filesize']) {
                 $update[] = $m;
             } else if ($retryfailed && $bykey[$key]->status === 'failed') {
-                $retry[] = $bykey[$key];
+                if (!empty($m['media']) || $bykey[$key]->documentid === '') {
+                    $update[] = $m; // A media whose transcription failed is sent to the platform again.
+                } else {
+                    $retry[] = $bykey[$key];
+                }
             }
         }
         foreach ($bykey as $key => $row) {
@@ -87,7 +95,8 @@ class indexer {
             'remove' => $remove,
             'skippedfiles' => $scan['skipped'],
             'unchanged' => count($materials) - count($add) - count($update) - count($retry),
-            'indexing' => count(array_filter($bykey, fn($r) => isset($materials[$r->itemkey]) && $r->status === 'indexing')),
+            'indexing' => count(array_filter($bykey, fn($r) => isset($materials[$r->itemkey])
+                && in_array($r->status, ['indexing', 'transcribing'], true))),
             'failed' => count(array_filter($bykey, fn($r) => isset($materials[$r->itemkey]) && $r->status === 'failed')),
         ];
     }
@@ -187,6 +196,12 @@ class indexer {
             }
             $datasetid = ($work || $plan['retry']) ? self::ensure_dataset($plan['course'], $client) : '';
             foreach ($work as $m) {
+                if (!empty($m['media'])) {
+                    if (self::send_media($courseid, $datasetid, $m, $errors)) {
+                        $sent++;
+                    }
+                    continue;
+                }
                 try {
                     $handle = $m['file'] ? $m['file']->get_content_file_handle() : null;
                     try {
@@ -248,11 +263,14 @@ class indexer {
                 }
             }
             foreach ($plan['remove'] as $row) {
-                try {
-                    $client->delete_documents($row->datasetid, [$row->documentid]);
-                } catch (ragflow_exception $e) {
-                    debugging('mod_jumeau: document already absent: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                if ($row->documentid !== '') {
+                    try {
+                        $client->delete_documents($row->datasetid, [$row->documentid]);
+                    } catch (ragflow_exception $e) {
+                        debugging('mod_jumeau: document already absent: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    }
                 }
+                self::forget_media_job($row);
                 $DB->delete_records('jumeau_doc', ['id' => $row->id]);
                 $removed++;
             }
@@ -262,6 +280,154 @@ class indexer {
         $remaining = max(0, count($plan['add']) + count($plan['update']) - $sent - count($errors));
         return self::report($plan, ['sent' => $sent, 'retried' => $retried, 'removed' => $removed,
             'errors' => $errors, 'remaining' => $remaining]);
+    }
+
+    /**
+     * Send a video, audio recording or image to the platform, to be turned into text.
+     *
+     * The previous RAGFlow document of a replaced media stays until the new text has arrived (refresh_media()).
+     *
+     * @param int $courseid Course id.
+     * @param string $datasetid Knowledge base of the course.
+     * @param array $m Course material (see course_materials).
+     * @param array $errors Errors of this run (appended).
+     * @return bool Sent.
+     */
+    private static function send_media(int $courseid, string $datasetid, array $m, array &$errors): bool {
+        global $DB;
+        try {
+            $handle = $m['file']->get_content_file_handle();
+            try {
+                $job = \mod_jumeau\config::platform()->submit_media($handle, $m['filename']);
+            } finally {
+                if (is_resource($handle)) {
+                    fclose($handle);
+                }
+            }
+        } catch (\mod_jumeau\jumeaux_exception $e) {
+            $errors[] = ['file' => $m['filename'], 'error' => \core_text::substr($e->getMessage(), 0, 300)];
+            return false;
+        }
+        $row = $DB->get_record('jumeau_doc', ['courseid' => $courseid, 'itemkey' => $m['itemkey']]);
+        if ($row) {
+            self::forget_media_job($row); // An earlier transcription of a replaced file is no longer needed.
+        }
+        $record = (object) [
+            'courseid' => $courseid, 'itemkey' => $m['itemkey'], 'filename' => $m['filename'],
+            'title' => $m['title'], 'section' => $m['section'], 'module' => $m['module'],
+            'contenthash' => $m['contenthash'], 'filesize' => $m['filesize'],
+            'datasetid' => $datasetid, 'documentid' => $row ? $row->documentid : '', 'mediajob' => (string) $job['job_id'],
+            'status' => 'transcribing', 'layout' => self::FAST_LAYOUT, 'chunks' => 0, 'attempts' => 0, 'error' => null,
+            'timemodified' => time(),
+        ];
+        if ($row) {
+            $record->id = $row->id;
+            $DB->update_record('jumeau_doc', $record);
+        } else {
+            $record->timecreated = time();
+            $DB->insert_record('jumeau_doc', $record);
+        }
+        return true;
+    }
+
+    /**
+     * Forget the platform job of a media (best effort: the platform also clears old jobs itself).
+     *
+     * @param \stdClass $row jumeau_doc record.
+     */
+    private static function forget_media_job(\stdClass $row): void {
+        if (empty($row->mediajob)) {
+            return;
+        }
+        try {
+            \mod_jumeau\config::platform()->delete_media($row->mediajob);
+        } catch (\mod_jumeau\jumeaux_exception $e) {
+            debugging('mod_jumeau: media job not deleted: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Name of the text made from a media, as cited in the twin's sources: "Lesson 3 (video).txt".
+     *
+     * @param string $filename Media file name.
+     * @param string $kind video, audio or image.
+     * @return string
+     */
+    public static function media_text_name(string $filename, string $kind): string {
+        $stem = pathinfo($filename, PATHINFO_FILENAME);
+        $label = in_array($kind, ['video', 'audio', 'image'], true) ? get_string('mediakind_' . $kind, 'mod_jumeau') : $kind;
+        return course_materials::clean_name($stem . ' (' . $label . ').txt');
+    }
+
+    /**
+     * Follow the media being turned into text by the platform; send each finished text to RAGFlow.
+     *
+     * @param int|null $courseid Restrict to one course.
+     * @return array Counters.
+     */
+    public static function refresh_media(?int $courseid = null): array {
+        global $DB;
+        $conditions = ['status' => 'transcribing'];
+        if ($courseid) {
+            $conditions['courseid'] = $courseid;
+        }
+        $rows = $DB->get_records('jumeau_doc', $conditions);
+        if (!$rows) {
+            return ['media' => 0];
+        }
+        $platform = \mod_jumeau\config::platform();
+        $client = \mod_jumeau\config::client();
+        $counts = ['media' => count($rows), 'transcribed' => 0, 'failed' => 0, 'waiting' => 0];
+        foreach ($rows as $row) {
+            $update = (object) ['id' => $row->id, 'timemodified' => time()];
+            try {
+                $job = $platform->media_job((string) $row->mediajob);
+            } catch (\mod_jumeau\jumeaux_exception $e) {
+                if ($e->getCode() === 404) { // Job lost on the platform: the next pass sends the file again.
+                    $update->status = 'failed';
+                    $update->mediajob = null;
+                    $update->error = get_string('error_media', 'mod_jumeau', $e->getMessage());
+                    $DB->update_record('jumeau_doc', $update);
+                    $counts['failed']++;
+                }
+                continue;
+            }
+            if (($job['status'] ?? '') === 'done') {
+                $name = self::media_text_name($row->filename, (string) ($job['kind'] ?? ''));
+                try {
+                    $documentid = $client->upload($row->datasetid, $name, (string) ($job['text'] ?? ''));
+                    $client->parse($row->datasetid, [$documentid]);
+                } catch (ragflow_exception $e) {
+                    $update->error = \core_text::substr($e->getMessage(), 0, 300);
+                    $DB->update_record('jumeau_doc', $update); // Text kept on the platform: tried again next pass.
+                    continue;
+                }
+                if ($row->documentid !== '') {
+                    try {
+                        $client->delete_documents($row->datasetid, [$row->documentid]); // Replaced media: old text goes.
+                    } catch (ragflow_exception $e) {
+                        debugging('mod_jumeau: old document not removed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    }
+                }
+                self::forget_media_job($row);
+                $update->documentid = $documentid;
+                $update->mediajob = null;
+                $update->status = 'indexing';
+                $update->error = null;
+                $update->attempts = 0;
+                $counts['transcribed']++;
+            } else if (($job['status'] ?? '') === 'failed') {
+                self::forget_media_job($row);
+                $update->status = 'failed';
+                $update->mediajob = null;
+                $update->error = get_string('error_media', 'mod_jumeau', (string) ($job['error'] ?? ''));
+                $counts['failed']++;
+            } else {
+                $counts['waiting']++;
+            }
+            $DB->update_record('jumeau_doc', $update);
+        }
+        return $counts;
     }
 
     /**
@@ -378,6 +544,9 @@ class indexer {
         $client = \mod_jumeau\config::client();
         $n = 0;
         foreach ($rows as $row) {
+            if ($row->documentid === '') {
+                continue; // A media never transcribed: the next indexing pass sends the file again.
+            }
             try {
                 $client->parse($row->datasetid, [$row->documentid]);
                 $DB->update_record('jumeau_doc', (object) [
@@ -417,6 +586,9 @@ class indexer {
             $remote = array_flip(array_column($client->documents($dataset->datasetid), 'id'));
             $known = [];
             foreach ($DB->get_records('jumeau_doc', ['courseid' => $dataset->courseid]) as $row) {
+                if ($row->status === 'transcribing' || $row->documentid === '') {
+                    continue; // Media still being turned into text: nothing in RAGFlow yet.
+                }
                 $known[$row->documentid] = true;
                 if (!isset($remote[$row->documentid]) && $row->timemodified < time() - 600) {
                     $DB->delete_records('jumeau_doc', ['id' => $row->id]);

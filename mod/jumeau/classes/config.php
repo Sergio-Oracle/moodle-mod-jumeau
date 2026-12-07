@@ -31,6 +31,19 @@ class config {
     /** @var string Default extensions sent to RAGFlow. */
     public const DEFAULT_EXTENSIONS = 'pdf,docx,doc,pptx,ppt,txt,md,html,htm';
 
+    /** @var string Videos, audio recordings and images turned into text by the platform before indexing. */
+    public const DEFAULT_MEDIA_EXTENSIONS = 'mp4,m4v,mov,webm,mkv,mp3,wav,m4a,aac,ogg,oga,opus,flac,png,jpg,jpeg,gif,webp';
+
+    /** @var string[] Kind of each media extension. */
+    public const MEDIA_KINDS = [
+        'mp4' => 'video', 'm4v' => 'video', 'mov' => 'video', 'webm' => 'video', 'mkv' => 'video', 'avi' => 'video',
+        'ogv' => 'video', 'mpeg' => 'video', 'mpg' => 'video',
+        'mp3' => 'audio', 'wav' => 'audio', 'm4a' => 'audio', 'aac' => 'audio', 'ogg' => 'audio', 'oga' => 'audio',
+        'opus' => 'audio', 'flac' => 'audio', 'wma' => 'audio',
+        'png' => 'image', 'jpg' => 'image', 'jpeg' => 'image', 'gif' => 'image', 'webp' => 'image', 'bmp' => 'image',
+        'tif' => 'image', 'tiff' => 'image',
+    ];
+
     /**
      * Read a setting.
      *
@@ -141,5 +154,26 @@ class config {
     public static function extensions(): array {
         $raw = (string) self::get('extensions', self::DEFAULT_EXTENSIONS);
         return array_values(array_filter(array_map(fn($e) => strtolower(trim($e, " .\t")), explode(',', $raw))));
+    }
+
+    /**
+     * Media extensions to turn into text (lower case, without dot), limited to the kinds the platform handles.
+     *
+     * @return string[]
+     */
+    public static function media_extensions(): array {
+        $raw = (string) self::get('mediaextensions', self::DEFAULT_MEDIA_EXTENSIONS);
+        $list = array_map(fn($e) => strtolower(trim($e, " .\t")), explode(',', $raw));
+        return array_values(array_filter($list, fn($e) => isset(self::MEDIA_KINDS[$e])));
+    }
+
+    /**
+     * Kind of a media file: video, audio or image (null for a document).
+     *
+     * @param string $extension Extension without dot.
+     * @return string|null
+     */
+    public static function media_kind(string $extension): ?string {
+        return self::MEDIA_KINDS[strtolower($extension)] ?? null;
     }
 }

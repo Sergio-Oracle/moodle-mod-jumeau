@@ -33,7 +33,7 @@ class backup_jumeau_activity_structure_step extends backup_activity_structure_st
     #[\Override]
     protected function define_structure() {
         $jumeau = new backup_nested_element('jumeau', ['id'], ['name', 'intro', 'introformat', 'personaid', 'personaname',
-            'usecourse', 'transcript', 'retentiondays', 'completionminutes', 'timecreated', 'timemodified']);
+            'usecourse', 'transcript', 'contact', 'retentiondays', 'completionminutes', 'timecreated', 'timemodified']);
         $jumeau->set_source_table('jumeau', ['id' => backup::VAR_ACTIVITYID]);
         $jumeau->annotate_files('mod_jumeau', 'intro', null);
         return $this->prepare_activity_structure($jumeau);
