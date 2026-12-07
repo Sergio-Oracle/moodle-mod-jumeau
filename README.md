@@ -1,4 +1,4 @@
-# mod_jumeau : le jumeau numérique de l'enseignant (Moodle 4.5 à 5.1)
+# mod_jumeau : le jumeau numérique de l'enseignant (Moodle 4.5 à 5.3)
 
 Activité Moodle : les étudiants parlent **à voix haute** avec le jumeau numérique de leur enseignant (sa voix
 clonée et, quand il est libre, son visage animé). Le jumeau répond **à partir des documents du cours**, indexés
@@ -25,6 +25,16 @@ une seconde fois.
    la plateforme et sa clé, puis l'adresse de RAGFlow et sa clé. Chaque clé est vérifiée avant d'être enregistrée,
    puis conservée chiffrée.
 4. Si Moodle refuse une adresse (« sécurité HTTP »), autorisez l'hôte ou le port dans *Sécurité > Sécurité HTTP*.
+
+## Mise à jour d'un Moodle déjà équipé
+
+Une seule commande, par SSH (clé SSH, ou mot de passe dans la variable `SSHPASS`) :
+
+    ./mettre-a-jour.sh root@hote [/var/www/html/moodle] [--force]
+
+Le script construit l'archive et compare la version à celle en place (rien n'est fait si elle est déjà à jour).
+Il sauvegarde ensuite l'ancien dossier dans `/root/mod_jumeau-<version>-sauvegarde-<date>.tgz`, remplace les
+fichiers, lance la mise à niveau de Moodle, vide les caches et contrôle la version enregistrée en base.
 
 ## Utilisation
 
@@ -57,6 +67,6 @@ unique. Si le visage animé est occupé par une autre conversation, il continue 
 
 ## Développement
 
-Les tests PHPUnit (21) passent sur Moodle 4.5.7 et 5.1.8, et le code respecte la norme de codage de Moodle (phpcs).
+Les tests PHPUnit (24) passent sur Moodle 4.5.7 et 5.1.8 (installé et vérifié sur 5.3), et le code respecte la norme de codage de Moodle (phpcs).
 
     php vendor/bin/phpunit --testsuite mod_jumeau_testsuite
