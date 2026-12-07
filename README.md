@@ -17,9 +17,14 @@ une seconde fois.
 | Une **clé d'API** de cette plateforme | Créée par un compte **administrateur** de la plateforme (Lab > Clés API). |
 | Un **serveur RAGFlow** et sa clé (facultatif) | Les documents des cours. Il doit être joignable depuis Moodle **et** depuis la plateforme. Sans RAGFlow, le jumeau répond sans les documents du cours. |
 
+## Télécharger
+
+L'archive prête à installer est dans ce dépôt : [`dist/mod_jumeau.zip`](dist/mod_jumeau.zip) (bouton
+« Download raw file »). Son empreinte SHA-256 est dans [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt).
+
 ## Installation
 
-1. `./build.sh` produit `dist/mod_jumeau.zip`.
+1. Prendre `dist/mod_jumeau.zip`, ou le reconstruire avec `./build.sh`.
 2. Moodle : *Administration du site > Plugins > Installer des plugins*, déposer le ZIP.
 3. *Administration du site > Plugins > Modules d'activité > Jumeau de l'enseignant* : renseigner l'adresse de
    la plateforme et sa clé, puis l'adresse de RAGFlow et sa clé. Chaque clé est vérifiée avant d'être enregistrée,
@@ -70,3 +75,7 @@ unique. Si le visage animé est occupé par une autre conversation, il continue 
 Les tests PHPUnit (24) passent sur Moodle 4.5.7 et 5.1.8 (installé et vérifié sur 5.3), et le code respecte la norme de codage de Moodle (phpcs).
 
     php vendor/bin/phpunit --testsuite mod_jumeau_testsuite
+
+## Licence
+
+GNU GPL v3 ou ultérieure, comme Moodle (voir [LICENSE](LICENSE)).
