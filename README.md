@@ -19,13 +19,17 @@ une seconde fois.
 
 ## Télécharger
 
-L'archive prête à installer est dans ce dépôt : [`dist/mod_jumeau.zip`](dist/mod_jumeau.zip) (bouton
-« Download raw file »). Son empreinte SHA-256 est dans [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt).
+Au choix, les deux s'installent tels quels :
+
+- le bouton vert **Code > Download ZIP** de cette page (fichier `moodle-mod-jumeau-main.zip`) ;
+- l'archive [`dist/mod_jumeau.zip`](dist/mod_jumeau.zip) (bouton « Download raw file »), dont l'empreinte
+  SHA-256 est dans [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt).
 
 ## Installation
 
-1. Prendre `dist/mod_jumeau.zip`, ou le reconstruire avec `./build.sh`.
-2. Moodle : *Administration du site > Plugins > Installer des plugins*, déposer le ZIP.
+1. Prendre l'un des deux ZIP ci-dessus, ou reconstruire `dist/mod_jumeau.zip` avec `./build.sh`.
+2. Moodle : *Administration du site > Plugins > Installer des plugins*, déposer le ZIP. Moodle reconnaît seul
+   le type de plugin (module d'activité) : laisser « Type de plugin » vide.
 3. *Administration du site > Plugins > Modules d'activité > Jumeau de l'enseignant* : renseigner l'adresse de
    la plateforme et sa clé, puis l'adresse de RAGFlow et sa clé. Chaque clé est vérifiée avant d'être enregistrée,
    puis conservée chiffrée.

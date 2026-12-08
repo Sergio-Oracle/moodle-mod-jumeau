@@ -1,0 +1,5 @@
+# Archive GitHub « Code > Download ZIP » (git archive) : seulement le plugin, directement installable dans Moodle.
+/dist export-ignore
+/build.sh export-ignore
+/mettre-a-jour.sh export-ignore
+/.gitattributes export-ignore
