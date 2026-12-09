@@ -62,6 +62,11 @@ unique. Si le visage animé est occupé par une autre conversation, il continue 
 
 **Le rapport.**
 - Il donne toujours les statistiques et, de façon anonyme, les **questions auxquelles le cours ne répondait pas**.
+- L'enseignant peut **répondre à ces questions** depuis le rapport. La réponse s'affiche dans la conversation de
+  chaque étudiant qui a posé la question : tout de suite s'il est en train de parler au jumeau, sinon dès qu'il
+  rouvre l'activité, avant même de démarrer. L'étudiant reçoit aussi une notification Moodle. L'enseignant ne sait
+  pas qui a posé la question ; il voit seulement combien d'étudiants ont lu sa réponse. Le jumeau connaît ensuite
+  cette réponse et peut en reparler avec l'étudiant.
 - Si l'activité garde les transcriptions, il donne aussi chaque conversation, étudiant par étudiant.
 
 ## Contenus des cours pris en compte (multimodal)

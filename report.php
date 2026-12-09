@@ -15,8 +15,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Report for the teacher: figures always, questions the course did not answer, and transcripts when the activity
- * keeps them.
+ * Report for the teacher: figures always, questions the course did not answer (the teacher can answer them: the
+ * answer shows in the asking student's conversation), and transcripts when the activity keeps them.
  *
  * @package    mod_jumeau
  * @copyright  2026 UN-CHK
@@ -47,6 +47,34 @@ try {
     $sessions = [];
 }
 $local = $DB->get_records('jumeau_conv', ['jumeauid' => $jumeau->id], '', 'sessionid, userid');
+$groups = \mod_jumeau\conversations::unanswered($sessions);
+
+// The teacher answers a question: it shows in the conversation of each student who asked it.
+$replyto = optional_param('replyto', '', PARAM_ALPHANUM);
+if ($replyto !== '' && confirm_sesskey()) {
+    $text = trim(optional_param('replytext', '', PARAM_RAW));
+    if ($text === '' || !isset($groups[$replyto])) {
+        redirect($PAGE->url, get_string('reply_empty', 'mod_jumeau'), null, \core\output\notification::NOTIFY_WARNING);
+    }
+    try {
+        $count = \mod_jumeau\conversations::reply(
+            $jumeau,
+            $cm,
+            $groups[$replyto]['targets'],
+            \core_text::substr($text, 0, 4000),
+            $USER,
+            $groups[$replyto]['question']
+        );
+        redirect(
+            new moodle_url($PAGE->url, [], 'q' . $replyto),
+            get_string('reply_sent', 'mod_jumeau', $count),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
+    } catch (\mod_jumeau\jumeaux_exception $e) {
+        redirect($PAGE->url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+    }
+}
 
 // Figures (always).
 $minutes = intdiv(array_sum(array_map(fn($s) => (int) ($s['duration_s'] ?? 0), $sessions)), 60);
@@ -72,19 +100,46 @@ foreach ($cards as [$label, $value]) {
 }
 echo html_writer::end_div();
 
-// Questions the course did not answer (anonymous): what to add to the course.
-$missing = [];
-foreach ($sessions as $s) {
-    foreach ($s['exchanges'] ?? [] as $e) {
-        if (empty($e['covered'])) {
-            $missing[] = $e['question'];
-        }
-    }
-}
+// Questions the course did not answer (anonymous): what to add to the course, and the teacher can answer them.
 echo $OUTPUT->heading(get_string('report_unanswered', 'mod_jumeau'), 3);
 echo html_writer::tag('p', get_string('report_unanswered_help', 'mod_jumeau'), ['class' => 'text-muted']);
-echo $missing ? html_writer::alist(array_map('s', array_slice(array_unique($missing), 0, 50)))
-    : html_writer::tag('p', get_string('report_none', 'mod_jumeau'));
+if (!$groups) {
+    echo html_writer::tag('p', get_string('report_none', 'mod_jumeau'));
+}
+foreach (array_slice($groups, 0, 50, true) as $key => $g) {
+    $asked = $g['total'] > 1 ? html_writer::span(
+        get_string('reply_asked', 'mod_jumeau', $g['total']),
+        'small text-muted ms-2'
+    ) : '';
+    $status = '';
+    if ($g['reply'] !== null) {
+        $status = html_writer::div(
+            html_writer::tag('strong', get_string('reply_yours', 'mod_jumeau')) . ' ' . s($g['reply'])
+            . html_writer::div(get_string('reply_status', 'mod_jumeau', (object) [
+                'at' => userdate(strtotime($g['replyat'])), 'seen' => $g['seen'], 'total' => $g['total'],
+            ]), 'small text-muted'),
+            'ms-3 mt-1'
+        );
+    }
+    $form = html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false), 'class' => 'ms-3 mt-2'])
+        . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()])
+        . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'replyto', 'value' => $key])
+        . html_writer::label(get_string('reply_label', 'mod_jumeau'), 'reply-' . $key, false, ['class' => 'visually-hidden'])
+        . html_writer::tag('textarea', s($g['reply'] ?? ''), ['name' => 'replytext', 'id' => 'reply-' . $key,
+            'rows' => 3, 'maxlength' => 4000, 'required' => 'required', 'class' => 'form-control mb-2',
+            'placeholder' => get_string('reply_placeholder', 'mod_jumeau')])
+        . html_writer::tag(
+            'button',
+            get_string($g['reply'] === null ? 'reply_send' : 'reply_update', 'mod_jumeau'),
+            ['type' => 'submit', 'class' => 'btn btn-sm ' . ($g['reply'] === null ? 'btn-primary' : 'btn-outline-secondary')]
+        )
+        . html_writer::end_tag('form');
+    echo html_writer::div(
+        html_writer::tag('strong', s($g['question'])) . $asked . $status . $form,
+        'border rounded p-2 mb-2',
+        ['id' => 'q' . $key]
+    );
+}
 
 // Transcripts (only when the activity keeps them; the platform returns nothing otherwise).
 echo $OUTPUT->heading(get_string('report_transcripts', 'mod_jumeau'), 3);
@@ -110,8 +165,12 @@ if (!$jumeau->transcript) {
             ) : '';
             $flag = empty($e['covered'])
                 ? html_writer::span(get_string('report_notcovered', 'mod_jumeau'), 'badge bg-warning text-dark ms-2') : '';
+            $reply = !empty($e['reply']) ? html_writer::div(
+                html_writer::tag('strong', get_string('reply_yours', 'mod_jumeau')) . ' ' . s($e['reply']),
+                'ms-3 small'
+            ) : '';
             $rows .= html_writer::div(html_writer::tag('strong', s($e['question'])) . $flag, 'mt-2')
-                . html_writer::div(s($e['answer'] ?? ''), 'ms-3') . $sources;
+                . html_writer::div(s($e['answer'] ?? ''), 'ms-3') . $sources . $reply;
         }
         echo html_writer::tag('details', html_writer::tag('summary', $summary) . $rows, ['class' => 'border rounded p-2 mb-2']);
     }

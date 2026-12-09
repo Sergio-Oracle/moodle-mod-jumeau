@@ -52,6 +52,7 @@ class provider implements
             'speech' => 'privacy:metadata:jumeaux:speech',
             'exchanges' => 'privacy:metadata:jumeaux:exchanges',
             'contact' => 'privacy:metadata:jumeaux:contact',
+            'replier_name' => 'privacy:metadata:jumeaux:replier_name',
         ], 'privacy:metadata:jumeaux');
         return $collection;
     }
