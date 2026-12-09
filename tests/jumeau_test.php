@@ -283,6 +283,12 @@ final class jumeau_test extends \advanced_testcase {
         );
         $this->assertSame('teacherreply', $messages[0]->eventtype);
         $this->assertStringContainsString('Le 15 janvier, salle 3.', $messages[0]->fullmessage);
+        // Real line breaks, never a written "\n" (seen on a site: "...:\n\n« question »\n\n...").
+        $this->assertStringNotContainsString('\\n', $messages[0]->fullmessage);
+        $this->assertStringNotContainsString('\\n', $messages[0]->fullmessagehtml);
+        $this->assertStringContainsString("\n\n", $messages[0]->fullmessage);
+        $this->assertStringContainsString('<strong>', $messages[0]->fullmessagehtml);
+        $this->assertStringContainsString('Le 15 janvier, salle 3.', $messages[0]->fullmessagehtml);
         $sink->close();
     }
 }

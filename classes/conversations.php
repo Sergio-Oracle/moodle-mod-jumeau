@@ -187,8 +187,9 @@ class conversations {
             }
         }
         $url = new \moodle_url('/mod/jumeau/view.php', ['id' => $cm->id]);
-        $a = (object) ['teacher' => $name, 'question' => $question, 'reply' => $text,
-            'activity' => format_string($jumeau->name)];
+        $activity = format_string($jumeau->name, true, ['context' => \context_module::instance($cm->id), 'escape' => false]);
+        $a = (object) ['teacher' => $name, 'question' => $question, 'reply' => $text, 'activity' => $activity];
+        [$plain, $html] = self::reply_message($a);
         foreach (array_keys($users) as $userid) {
             $message = new \core\message\message();
             $message->component = 'mod_jumeau';
@@ -196,13 +197,13 @@ class conversations {
             $message->userfrom = $teacher;
             $message->userto = $userid;
             $message->subject = get_string('notify_subject', 'mod_jumeau');
-            $message->fullmessage = get_string('notify_body', 'mod_jumeau', $a);
+            $message->fullmessage = $plain;
             $message->fullmessageformat = FORMAT_PLAIN;
-            $message->fullmessagehtml = nl2br(s($message->fullmessage));
+            $message->fullmessagehtml = $html;
             $message->smallmessage = get_string('notify_small', 'mod_jumeau', $a);
             $message->notification = 1;
             $message->contexturl = $url->out(false);
-            $message->contexturlname = format_string($jumeau->name);
+            $message->contexturlname = $activity;
             $message->courseid = $jumeau->course;
             // A site without outgoing mail makes the email processor print debugging traces, which would also
             // stop the redirect after the answer: keep them in the server log, never on the teacher's page.
@@ -217,6 +218,27 @@ class conversations {
             }
         }
         return count($users);
+    }
+
+    /**
+     * Body of the notification of a teacher's answer, as plain text (email) and HTML (Moodle notifications):
+     * built here rather than in one language string, so that line breaks are real ones on every site.
+     *
+     * @param \stdClass $a teacher, activity, question, reply.
+     * @return string[] [plain text, HTML]
+     */
+    public static function reply_message(\stdClass $a): array {
+        $intro = get_string('notify_intro', 'mod_jumeau', $a);
+        $asked = get_string('notify_question', 'mod_jumeau');
+        $answer = get_string('notify_answer', 'mod_jumeau', $a->teacher);
+        $footer = get_string('notify_footer', 'mod_jumeau');
+        $plain = implode("\n\n", [$intro, $asked . "\n" . $a->question, $answer . "\n" . $a->reply, $footer]);
+        $html = \html_writer::tag('p', s($intro))
+            . \html_writer::tag('p', \html_writer::tag('strong', s($asked)) . \html_writer::empty_tag('br') . s($a->question))
+            . \html_writer::tag('p', \html_writer::tag('strong', s($answer)) . \html_writer::empty_tag('br')
+                . nl2br(s($a->reply)))
+            . \html_writer::tag('p', s($footer));
+        return [$plain, $html];
     }
 
     /**
