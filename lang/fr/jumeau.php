@@ -139,6 +139,7 @@ $string['rawmedia_desc'] = 'En plus du texte produit par la plateforme Jumeaux, 
 $string['reply_asked'] = 'posée {$a} fois';
 $string['reply_empty'] = 'Écrivez une réponse avant de l\'envoyer.';
 $string['reply_label'] = 'Votre réponse';
+$string['reply_mailfailed'] = 'Réponse envoyée : elle s\'affiche dans la discussion de l\'étudiant et dans ses notifications Moodle ({$a} étudiant(s)). L\'e-mail n\'a pas pu partir : ce Moodle n\'a pas de serveur d\'envoi d\'e-mails configuré (Administration du site > Serveur > Courriel > Configuration du courriel sortant).';
 $string['reply_placeholder'] = 'Votre réponse à cette question';
 $string['reply_send'] = 'Envoyer la réponse';
 $string['reply_sent'] = 'Réponse envoyée : elle s\'affiche dans la discussion de l\'étudiant ({$a} étudiant(s) prévenu(s)).';

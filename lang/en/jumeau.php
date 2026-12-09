@@ -139,6 +139,7 @@ $string['rawmedia_desc'] = 'Besides the text made by the Jumeaux platform, the o
 $string['reply_asked'] = 'asked {$a} times';
 $string['reply_empty'] = 'Write an answer before sending it.';
 $string['reply_label'] = 'Your answer';
+$string['reply_mailfailed'] = 'Answer sent: it shows in the student\'s conversation and in their Moodle notifications ({$a} student(s)). The email could not be sent: this Moodle has no outgoing mail server configured (Site administration > Server > Email > Outgoing mail configuration).';
 $string['reply_placeholder'] = 'Your answer to this question';
 $string['reply_send'] = 'Send the answer';
 $string['reply_sent'] = 'Answer sent: it shows in the student\'s conversation ({$a} student(s) notified).';
