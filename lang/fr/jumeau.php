@@ -143,6 +143,7 @@ $string['reply_placeholder'] = 'Votre réponse à cette question';
 $string['reply_send'] = 'Envoyer la réponse';
 $string['reply_sent'] = 'Réponse envoyée : elle s\'affiche dans la discussion de l\'étudiant ({$a} étudiant(s) prévenu(s)).';
 $string['reply_status'] = 'Envoyée le {$a->at} · lue par {$a->seen} sur {$a->total}';
+$string['reply_toggle'] = 'Répondre à cette question';
 $string['reply_update'] = 'Modifier la réponse';
 $string['reply_yours'] = 'Votre réponse :';
 $string['report'] = 'Rapport des conversations';
