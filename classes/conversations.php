@@ -164,7 +164,6 @@ class conversations {
      * @param string $text Teacher's answer.
      * @param \stdClass $teacher Teacher.
      * @param string $question Question, for the notification.
-     * @param bool|null $mailfailed Set to true when this site cannot send emails (no outgoing mail server).
      * @return int Number of students reached.
      * @throws jumeaux_exception
      */
@@ -174,8 +173,7 @@ class conversations {
         array $targets,
         string $text,
         \stdClass $teacher,
-        string $question,
-        ?bool &$mailfailed = null
+        string $question
     ): int {
         global $CFG, $DB;
         $platform = config::platform();
@@ -218,22 +216,7 @@ class conversations {
                 $CFG->debugdisplay = $display;
             }
         }
-        $mailfailed = $users && !self::can_send_email();
         return count($users);
-    }
-
-    /**
-     * Whether this site has a way to send emails: an SMTP server, or a sendmail program on the server.
-     *
-     * @return bool
-     */
-    public static function can_send_email(): bool {
-        global $CFG;
-        if (!empty($CFG->noemailever) || !empty($CFG->smtphosts)) {
-            return true;
-        }
-        $sendmail = strtok((string) ini_get('sendmail_path'), ' ');
-        return $sendmail !== false && $sendmail !== '' && is_executable($sendmail);
     }
 
     /**

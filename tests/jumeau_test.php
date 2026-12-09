@@ -260,18 +260,15 @@ final class jumeau_test extends \advanced_testcase {
         $this->mock->on('POST', '~/exchanges/\d+/reply$~', [200, ['index' => 0, 'question' => 'q', 'covered' => false]]);
         $this->setUser($teacher);
         $sink = $this->redirectMessages();
-        set_config('smtphosts', 'smtp.example.org');
         $count = conversations::reply(
             $jumeau,
             $cm,
             $exam['targets'],
             'Le 15 janvier, salle 3.',
             $teacher,
-            $exam['question'],
-            $mailfailed
+            $exam['question']
         );
         $this->assertSame(2, $count);
-        $this->assertFalse($mailfailed);
         $calls = $this->mock->calls('POST', '~/reply$~');
         $this->assertCount(2, $calls);
         $this->assertStringContainsString('/integration/sessions/sessA/exchanges/0/reply', $calls[0]['uri']);

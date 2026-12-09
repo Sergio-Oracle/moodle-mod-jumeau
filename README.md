@@ -70,8 +70,7 @@ unique. Si le visage animé est occupé par une autre conversation, il continue 
 - Il peut aussi répondre à **n'importe quelle question** depuis les transcriptions (lien « Répondre à cette
   question » sous chaque échange), avec le même effet.
 - Si le Moodle n'a pas de serveur d'envoi d'e-mails, la réponse part quand même (discussion + notification dans
-  Moodle) et le rapport l'indique clairement ; seul l'e-mail manque. Les traces techniques de l'envoi d'e-mail
-  vont dans le journal du serveur, jamais sur la page de l'enseignant.
+  Moodle) ; les traces techniques de l'envoi d'e-mail vont dans le journal du serveur, jamais sur la page.
 - Si l'activité garde les transcriptions, il donne aussi chaque conversation, étudiant par étudiant.
 
 ## Contenus des cours pris en compte (multimodal)

@@ -79,14 +79,13 @@ if (($replyto !== '' || $replysession !== '') && confirm_sesskey()) {
             $targets,
             \core_text::substr($text, 0, 4000),
             $USER,
-            $question,
-            $mailfailed
+            $question
         );
         redirect(
             new moodle_url($PAGE->url, [], $anchor),
-            get_string($mailfailed ? 'reply_mailfailed' : 'reply_sent', 'mod_jumeau', $count),
+            get_string('reply_sent', 'mod_jumeau', $count),
             null,
-            $mailfailed ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
+            \core\output\notification::NOTIFY_SUCCESS
         );
     } catch (\mod_jumeau\jumeaux_exception $e) {
         redirect($PAGE->url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
