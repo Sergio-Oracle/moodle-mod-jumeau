@@ -37,13 +37,13 @@ $PAGE->set_title(format_string($jumeau->name) . ': ' . get_string('report', 'mod
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 $PAGE->activityheader->disable();
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('report', 'mod_jumeau') . ' : ' . format_string($jumeau->name));
 
+// Nothing is printed before the answer below is handled, so that it can redirect.
+$platformerror = null;
 try {
     $sessions = \mod_jumeau\conversations::refresh((int) $jumeau->id);
 } catch (\mod_jumeau\jumeaux_exception $e) {
-    echo $OUTPUT->notification($e->getMessage(), 'warning');
+    $platformerror = $e->getMessage();
     $sessions = [];
 }
 $local = $DB->get_records('jumeau_conv', ['jumeauid' => $jumeau->id], '', 'sessionid, userid');
@@ -79,17 +79,24 @@ if (($replyto !== '' || $replysession !== '') && confirm_sesskey()) {
             $targets,
             \core_text::substr($text, 0, 4000),
             $USER,
-            $question
+            $question,
+            $mailfailed
         );
         redirect(
             new moodle_url($PAGE->url, [], $anchor),
-            get_string('reply_sent', 'mod_jumeau', $count),
+            get_string($mailfailed ? 'reply_mailfailed' : 'reply_sent', 'mod_jumeau', $count),
             null,
-            \core\output\notification::NOTIFY_SUCCESS
+            $mailfailed ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
         );
     } catch (\mod_jumeau\jumeaux_exception $e) {
         redirect($PAGE->url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
     }
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('report', 'mod_jumeau') . ' : ' . format_string($jumeau->name));
+if ($platformerror !== null) {
+    echo $OUTPUT->notification($platformerror, 'warning');
 }
 
 // Figures (always).

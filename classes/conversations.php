@@ -164,6 +164,7 @@ class conversations {
      * @param string $text Teacher's answer.
      * @param \stdClass $teacher Teacher.
      * @param string $question Question, for the notification.
+     * @param bool|null $mailfailed Set to true when this site cannot send emails (no outgoing mail server).
      * @return int Number of students reached.
      * @throws jumeaux_exception
      */
@@ -173,9 +174,10 @@ class conversations {
         array $targets,
         string $text,
         \stdClass $teacher,
-        string $question
+        string $question,
+        ?bool &$mailfailed = null
     ): int {
-        global $DB;
+        global $CFG, $DB;
         $platform = config::platform();
         $name = \core_text::substr(fullname($teacher), 0, 120);
         $users = [];
@@ -204,9 +206,34 @@ class conversations {
             $message->contexturl = $url->out(false);
             $message->contexturlname = format_string($jumeau->name);
             $message->courseid = $jumeau->course;
-            message_send($message);
+            // A site without outgoing mail makes the email processor print debugging traces, which would also
+            // stop the redirect after the answer: keep them in the server log, never on the teacher's page.
+            $display = $CFG->debugdisplay ?? null;
+            $CFG->debugdisplay = 0;
+            ob_start();
+            try {
+                message_send($message);
+            } finally {
+                ob_end_clean();
+                $CFG->debugdisplay = $display;
+            }
         }
+        $mailfailed = $users && !self::can_send_email();
         return count($users);
+    }
+
+    /**
+     * Whether this site has a way to send emails: an SMTP server, or a sendmail program on the server.
+     *
+     * @return bool
+     */
+    public static function can_send_email(): bool {
+        global $CFG;
+        if (!empty($CFG->noemailever) || !empty($CFG->smtphosts)) {
+            return true;
+        }
+        $sendmail = strtok((string) ini_get('sendmail_path'), ' ');
+        return $sendmail !== false && $sendmail !== '' && is_executable($sendmail);
     }
 
     /**
