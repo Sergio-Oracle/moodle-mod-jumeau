@@ -238,6 +238,23 @@ class jumeaux_client {
     }
 
     /**
+     * Answer a student's question from the report: the answer shows in that student's conversation.
+     *
+     * @param string $sessionid Conversation id on the platform.
+     * @param int $index Rank of the question in the conversation.
+     * @param string $text Teacher's answer.
+     * @param string $teacher Teacher's name, shown to the student.
+     * @return array The question with its answer.
+     */
+    public function reply(string $sessionid, int $index, string $text, string $teacher): array {
+        return $this->call(
+            'POST',
+            '/integration/sessions/' . rawurlencode($sessionid) . '/exchanges/' . $index . '/reply',
+            [RequestOptions::JSON => ['text' => $text, 'teacher' => $teacher]]
+        );
+    }
+
+    /**
      * Delete conversations on the platform (privacy, deleted activity).
      *
      * @param string $platform This site's address.

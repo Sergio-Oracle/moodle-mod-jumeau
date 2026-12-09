@@ -124,6 +124,92 @@ class conversations {
     }
 
     /**
+     * Questions the course did not answer, grouped by wording (anonymous: no student is named), newest first.
+     *
+     * @param array[] $sessions Sessions as returned by the platform.
+     * @return array[] key => [question, targets ([sessionid, index]), reply, replyat, seen, total].
+     */
+    public static function unanswered(array $sessions): array {
+        $groups = [];
+        foreach ($sessions as $s) {
+            foreach ($s['exchanges'] ?? [] as $i => $e) {
+                if (!empty($e['covered']) || trim((string) ($e['question'] ?? '')) === '') {
+                    continue;
+                }
+                $key = sha1(\core_text::strtolower(preg_replace('/\s+/u', ' ', trim($e['question']))));
+                $g = $groups[$key] ?? ['question' => $e['question'], 'targets' => [], 'reply' => null,
+                    'replyat' => null, 'seen' => 0, 'total' => 0];
+                $g['targets'][] = [(string) $s['id'], (int) ($e['index'] ?? $i)];
+                $g['total']++;
+                if (!empty($e['reply'])) {
+                    if ($g['replyat'] === null || strcmp((string) $e['reply_at'], (string) $g['replyat']) > 0) {
+                        $g['reply'] = $e['reply'];
+                        $g['replyat'] = $e['reply_at'];
+                    }
+                    $g['seen'] += empty($e['reply_seen_at']) ? 0 : 1;
+                }
+                $groups[$key] = $g;
+            }
+        }
+        return $groups;
+    }
+
+    /**
+     * Send the teacher's answer to every student who asked this question: it shows in their conversation with
+     * the twin (now or at the next one), and they get a Moodle notification. The teacher never learns who asked.
+     *
+     * @param \stdClass $jumeau Activity record.
+     * @param \cm_info|\stdClass $cm Course module.
+     * @param array $targets [sessionid, index] pairs (from unanswered()).
+     * @param string $text Teacher's answer.
+     * @param \stdClass $teacher Teacher.
+     * @param string $question Question, for the notification.
+     * @return int Number of students reached.
+     * @throws jumeaux_exception
+     */
+    public static function reply(
+        \stdClass $jumeau,
+        $cm,
+        array $targets,
+        string $text,
+        \stdClass $teacher,
+        string $question
+    ): int {
+        global $DB;
+        $platform = config::platform();
+        $name = \core_text::substr(fullname($teacher), 0, 120);
+        $users = [];
+        foreach ($targets as [$sessionid, $index]) {
+            $platform->reply($sessionid, (int) $index, $text, $name);
+            $userid = $DB->get_field('jumeau_conv', 'userid', ['jumeauid' => $jumeau->id, 'sessionid' => $sessionid]);
+            if ($userid) {
+                $users[(int) $userid] = true;
+            }
+        }
+        $url = new \moodle_url('/mod/jumeau/view.php', ['id' => $cm->id]);
+        $a = (object) ['teacher' => $name, 'question' => $question, 'reply' => $text,
+            'activity' => format_string($jumeau->name)];
+        foreach (array_keys($users) as $userid) {
+            $message = new \core\message\message();
+            $message->component = 'mod_jumeau';
+            $message->name = 'teacherreply';
+            $message->userfrom = $teacher;
+            $message->userto = $userid;
+            $message->subject = get_string('notify_subject', 'mod_jumeau');
+            $message->fullmessage = get_string('notify_body', 'mod_jumeau', $a);
+            $message->fullmessageformat = FORMAT_PLAIN;
+            $message->fullmessagehtml = nl2br(s($message->fullmessage));
+            $message->smallmessage = get_string('notify_small', 'mod_jumeau', $a);
+            $message->notification = 1;
+            $message->contexturl = $url->out(false);
+            $message->contexturlname = format_string($jumeau->name);
+            $message->courseid = $jumeau->course;
+            message_send($message);
+        }
+        return count($users);
+    }
+
+    /**
      * Minutes of conversation of a user in an activity.
      *
      * @param int $jumeauid Activity id.

@@ -219,4 +219,63 @@ final class jumeau_test extends \advanced_testcase {
         $this->assertCount(1, $tasks);
         $this->assertSame((int) $course->id, (int) reset($tasks)->get_custom_data()->courseid);
     }
+
+    /**
+     * The teacher answers a question the course did not answer: every student who asked it gets the answer in
+     * their conversation (platform) and a notification; the teacher never learns who asked.
+     */
+    public function test_teacher_answers_unanswered_question(): void {
+        global $DB;
+        $course = $this->getDataGenerator()->create_course();
+        $jumeau = $this->getDataGenerator()->create_module('jumeau', ['course' => $course->id]);
+        $cm = get_coursemodule_from_instance('jumeau', $jumeau->id);
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $students = [];
+        foreach (['sessA', 'sessB', 'sessC'] as $sid) {
+            $students[$sid] = $this->getDataGenerator()->create_and_enrol($course, 'student');
+            $DB->insert_record('jumeau_conv', (object) ['jumeauid' => $jumeau->id, 'userid' => $students[$sid]->id,
+                'sessionid' => $sid, 'duration' => 0, 'turns' => 0, 'unanswered' => 0, 'ended' => 0,
+                'timecreated' => time(), 'timemodified' => time()]);
+        }
+        $ex = fn($i, $q, $covered, $extra = []) => ['index' => $i, 'question' => $q, 'covered' => $covered] + $extra;
+        $sessions = [
+            ['id' => 'sessA', 'exchanges' => [
+                $ex(0, 'Quand a lieu l\'examen ?', false),
+                $ex(1, 'Qu\'est-ce qu\'un routeur ?', true),
+            ]],
+            ['id' => 'sessB', 'exchanges' => [$ex(0, 'Bonjour', true), $ex(1, '  quand a lieu   l\'examen ? ', false)]],
+            ['id' => 'sessC', 'exchanges' => [$ex(0, 'Faut-il un TP noté ?', false, ['reply' => 'Oui, un seul.',
+                'reply_at' => '2026-12-09T10:00:00+00:00', 'reply_seen_at' => '2026-12-09T10:05:00+00:00'])]],
+        ];
+        $groups = conversations::unanswered($sessions);
+        $this->assertCount(2, $groups);
+        [$exam, $tp] = array_values($groups);
+        // Same question (spaces and case aside), asked by two students.
+        $this->assertSame([['sessA', 0], ['sessB', 1]], $exam['targets']);
+        $this->assertSame(2, $exam['total']);
+        $this->assertNull($exam['reply']);
+        $this->assertSame('Oui, un seul.', $tp['reply']);
+        $this->assertSame(1, $tp['seen']);
+
+        $this->mock->on('POST', '~/exchanges/\d+/reply$~', [200, ['index' => 0, 'question' => 'q', 'covered' => false]]);
+        $this->setUser($teacher);
+        $sink = $this->redirectMessages();
+        $count = conversations::reply($jumeau, $cm, $exam['targets'], 'Le 15 janvier, salle 3.', $teacher, $exam['question']);
+        $this->assertSame(2, $count);
+        $calls = $this->mock->calls('POST', '~/reply$~');
+        $this->assertCount(2, $calls);
+        $this->assertStringContainsString('/integration/sessions/sessA/exchanges/0/reply', $calls[0]['uri']);
+        $this->assertStringContainsString('/integration/sessions/sessB/exchanges/1/reply', $calls[1]['uri']);
+        $body = json_decode($calls[0]['body'], true);
+        $this->assertSame('Le 15 janvier, salle 3.', $body['text']);
+        $this->assertSame(fullname($teacher), $body['teacher']);
+        $messages = $sink->get_messages();
+        $this->assertEqualsCanonicalizing(
+            [$students['sessA']->id, $students['sessB']->id],
+            array_map(fn($m) => $m->useridto, $messages)
+        );
+        $this->assertSame('teacherreply', $messages[0]->eventtype);
+        $this->assertStringContainsString('Le 15 janvier, salle 3.', $messages[0]->fullmessage);
+        $sink->close();
+    }
 }
