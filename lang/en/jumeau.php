@@ -143,6 +143,7 @@ $string['reply_placeholder'] = 'Your answer to this question';
 $string['reply_send'] = 'Send the answer';
 $string['reply_sent'] = 'Answer sent: it shows in the student\'s conversation ({$a} student(s) notified).';
 $string['reply_status'] = 'Sent on {$a->at} · read by {$a->seen} of {$a->total}';
+$string['reply_toggle'] = 'Answer this question';
 $string['reply_update'] = 'Change the answer';
 $string['reply_yours'] = 'Your answer:';
 $string['report'] = 'Conversations report';

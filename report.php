@@ -49,24 +49,40 @@ try {
 $local = $DB->get_records('jumeau_conv', ['jumeauid' => $jumeau->id], '', 'sessionid, userid');
 $groups = \mod_jumeau\conversations::unanswered($sessions);
 
-// The teacher answers a question: it shows in the conversation of each student who asked it.
+// The teacher answers a question: it shows in the conversation of each student who asked it. From the list of
+// questions the course did not answer (one answer for all who asked it), or from a transcript (any question).
 $replyto = optional_param('replyto', '', PARAM_ALPHANUM);
-if ($replyto !== '' && confirm_sesskey()) {
+$replysession = optional_param('replysession', '', PARAM_ALPHANUMEXT);
+$target = null;
+if ($replyto !== '' && isset($groups[$replyto])) {
+    $target = [$groups[$replyto]['targets'], $groups[$replyto]['question'], 'q' . $replyto];
+} else if ($replysession !== '') {
+    $index = optional_param('replyindex', -1, PARAM_INT);
+    foreach ($sessions as $s) {
+        foreach (($s['id'] ?? '') === $replysession ? ($s['exchanges'] ?? []) : [] as $i => $e) {
+            if ((int) ($e['index'] ?? $i) === $index) {
+                $target = [[[$replysession, $index]], (string) $e['question'], 'x' . $replysession . '-' . $index];
+            }
+        }
+    }
+}
+if (($replyto !== '' || $replysession !== '') && confirm_sesskey()) {
     $text = trim(optional_param('replytext', '', PARAM_RAW));
-    if ($text === '' || !isset($groups[$replyto])) {
+    if ($text === '' || $target === null) {
         redirect($PAGE->url, get_string('reply_empty', 'mod_jumeau'), null, \core\output\notification::NOTIFY_WARNING);
     }
+    [$targets, $question, $anchor] = $target;
     try {
         $count = \mod_jumeau\conversations::reply(
             $jumeau,
             $cm,
-            $groups[$replyto]['targets'],
+            $targets,
             \core_text::substr($text, 0, 4000),
             $USER,
-            $groups[$replyto]['question']
+            $question
         );
         redirect(
-            new moodle_url($PAGE->url, [], 'q' . $replyto),
+            new moodle_url($PAGE->url, [], $anchor),
             get_string('reply_sent', 'mod_jumeau', $count),
             null,
             \core\output\notification::NOTIFY_SUCCESS
@@ -158,7 +174,7 @@ if (!$jumeau->transcript) {
         $summary = s($who) . ' · ' . $when . ' · ' . get_string('report_duration', 'mod_jumeau', intdiv((int) $s['duration_s'], 60))
             . (($s['mode'] ?? '') === 'voice' ? ' · ' . get_string('voiceonly', 'mod_jumeau') : '');
         $rows = '';
-        foreach ($s['exchanges'] as $e) {
+        foreach ($s['exchanges'] as $i => $e) {
             $sources = !empty($e['sources']) ? html_writer::div(
                 get_string('report_sources', 'mod_jumeau', s(implode(', ', $e['sources']))),
                 'small text-muted'
@@ -169,8 +185,30 @@ if (!$jumeau->transcript) {
                 html_writer::tag('strong', get_string('reply_yours', 'mod_jumeau')) . ' ' . s($e['reply']),
                 'ms-3 small'
             ) : '';
-            $rows .= html_writer::div(html_writer::tag('strong', s($e['question'])) . $flag, 'mt-2')
-                . html_writer::div(s($e['answer'] ?? ''), 'ms-3') . $sources . $reply;
+            $index = (int) ($e['index'] ?? $i);
+            $form = html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'replysession', 'value' => $s['id']])
+                . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'replyindex', 'value' => $index])
+                . html_writer::tag('textarea', s($e['reply'] ?? ''), ['name' => 'replytext', 'rows' => 3,
+                    'maxlength' => 4000, 'required' => 'required', 'class' => 'form-control my-2',
+                    'aria-label' => get_string('reply_label', 'mod_jumeau'),
+                    'placeholder' => get_string('reply_placeholder', 'mod_jumeau')])
+                . html_writer::tag(
+                    'button',
+                    get_string(empty($e['reply']) ? 'reply_send' : 'reply_update', 'mod_jumeau'),
+                    ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-primary']
+                )
+                . html_writer::end_tag('form');
+            $summarytext = get_string(empty($e['reply']) ? 'reply_toggle' : 'reply_update', 'mod_jumeau');
+            $toggle = html_writer::tag(
+                'details',
+                html_writer::tag('summary', $summarytext, ['class' => 'small text-primary']) . $form,
+                ['class' => 'ms-3 mt-1']
+            );
+            $anchor = ['id' => 'x' . $s['id'] . '-' . $index];
+            $rows .= html_writer::div(html_writer::tag('strong', s($e['question'])) . $flag, 'mt-2', $anchor)
+                . html_writer::div(s($e['answer'] ?? ''), 'ms-3') . $sources . $reply . $toggle;
         }
         echo html_writer::tag('details', html_writer::tag('summary', $summary) . $rows, ['class' => 'border rounded p-2 mb-2']);
     }

@@ -67,6 +67,8 @@ unique. Si le visage animé est occupé par une autre conversation, il continue 
   rouvre l'activité, avant même de démarrer. L'étudiant reçoit aussi une notification Moodle. L'enseignant ne sait
   pas qui a posé la question ; il voit seulement combien d'étudiants ont lu sa réponse. Le jumeau connaît ensuite
   cette réponse et peut en reparler avec l'étudiant.
+- Il peut aussi répondre à **n'importe quelle question** depuis les transcriptions (lien « Répondre à cette
+  question » sous chaque échange), avec le même effet.
 - Si l'activité garde les transcriptions, il donne aussi chaque conversation, étudiant par étudiant.
 
 ## Contenus des cours pris en compte (multimodal)
