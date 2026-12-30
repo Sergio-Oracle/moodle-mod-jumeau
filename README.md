@@ -134,6 +134,12 @@ outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modificati
   chiffrés, et les transmet à l'agent dans la variable `historique` (effacés avec la session). Dans l'agent RAGFlow,
   mettez la taille de l'historique des messages à 0 et placez `{begin@historique}` dans le prompt système : l'historique
   propre à RAGFlow contient ses notes « Running the … tool… », que le modèle finit par imiter au lieu d'appeler les outils.
+- **Suite d'actions** (depuis la 0.5.4) : après une confirmation, la réponse de Moodle (numéro du quiz, de la catégorie,
+  de la question créés…) est notée dans cet historique ; l'agent s'en sert pour l'étape suivante au lieu de supposer un
+  numéro.
+- **Relance automatique** (depuis la 0.5.4) : si l'agent échoue en route (erreur de RAGFlow), le plugin annule ce qu'il
+  avait préparé pendant cet essai et repose la question une fois, dans une nouvelle conversation RAGFlow. Aucun message
+  d'erreur technique n'est affiché.
 
 ## Données et sécurité
 

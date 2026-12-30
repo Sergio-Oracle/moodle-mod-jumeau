@@ -41,6 +41,12 @@ final class agents_test extends \advanced_testcase {
     /** @var array Last body received by the fake MCP server's /session/open. */
     private array $opened = [];
 
+    /** @var array Next answers of the fake agent, [status, body] or callables (then the default one). */
+    private array $ragreplies = [];
+
+    /** @var array[] Changes waiting on the fake MCP server (null: the default one). */
+    private ?array $pending = null;
+
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
@@ -52,21 +58,33 @@ final class agents_test extends \advanced_testcase {
                     'userid' => 2, 'fullname' => 'X', 'role' => $this->opened['role'], 'header' => 'X-Jumeau-Session']];
             })
             ->on('POST', '~203\.0\.113\.30/session/close$~', [200, ['closed' => true]])
-            ->on('POST', '~203\.0\.113\.30/session/actions$~', [200, ['actions' => [
+            ->on('POST', '~203\.0\.113\.30/session/actions$~', fn() => [200, ['actions' => $this->pending ?? [
                 ['id' => 'act_1-x', 'outil' => 'save_assignment_grade', 'resume' => 'Note 15 pour Awa (TP1)',
                     'destructif' => false, 'expire_at' => '2030-01-01T00:00:00+00:00'],
             ]]])
-            ->on('POST', '~203\.0\.113\.30/session/actions/confirm$~', [200, ['statut' => 'faite', 'resultat' => []]])
+            ->on('POST', '~203\.0\.113\.30/session/actions/confirm$~', [200, ['statut' => 'faite',
+                'resultat' => ['categoryid' => 77, 'name' => 'Banque', 'success' => true, 'warnings' => []]]])
             ->on('POST', '~203\.0\.113\.30/session/actions/cancel$~', [200, ['cancelled' => true]])
-            ->on('POST', '~/api/v1/agents/chat/completions$~', [200, ['code' => 0, 'data' => [
-                'event' => 'message_end', 'session_id' => 'rag-sess-1',
-                'data' => ['content' => '<think>raisonnement</think>Vous avez **2 devoirs**.', 'reference' => []],
-            ]]]);
+            ->on('POST', '~/api/v1/agents/chat/completions$~', fn() => $this->ragreplies ? $this->next_reply()
+                : [200, ['code' => 0, 'data' => [
+                    'event' => 'message_end', 'session_id' => 'rag-sess-1',
+                    'data' => ['content' => '<think>raisonnement</think>Vous avez **2 devoirs**.', 'reference' => []],
+                ]]]);
         $this->mock->install();
         set_config('mcpurl', self::MCP, 'mod_jumeau');
         config::set_secret('mcpkey', 'cle-plugin-de-test-0123456789abcdef');
         set_config('agent_etudiant', 'agentetu', 'mod_jumeau');
         set_config('agent_enseignant', 'agentens', 'mod_jumeau');
+    }
+
+    /**
+     * Next queued answer of the fake agent (a callable is run when the request arrives).
+     *
+     * @return array [status, body]
+     */
+    private function next_reply(): array {
+        $reply = array_shift($this->ragreplies);
+        return is_callable($reply) ? $reply() : $reply;
     }
 
     /**
@@ -232,6 +250,7 @@ final class agents_test extends \advanced_testcase {
         $this->assertSame('Voici.', agents::clean_answer("<think>Running the get_my_courses_17 tool...</think>\n\nVoici."));
         $this->assertSame('Fin.', agents::clean_answer('raisonnement perdu</think>Fin.'));
         $this->assertSame('', agents::clean_answer('Running the search_my_dateset_0 tool...'));
+        $this->assertSame('Je cherche.', agents::clean_answer("Je cherche.\n\n**ERROR**: GENERIC_ERROR - Object of type X"));
     }
 
     public function test_teacher_confirms_and_cancels(): void {
@@ -253,7 +272,58 @@ final class agents_test extends \advanced_testcase {
         $rag = json_decode($this->requests('~/agents/chat/completions$~')[1]['body'], true);
         $history = $rag['inputs']['historique']['value'];
         $this->assertStringContainsString('a confirmé la modification proposée : elle est faite', $history);
+        // The agent learns the number of what was created, instead of guessing it.
+        $this->assertStringContainsString('Réponse de Moodle : categoryid : 77 · name : Banque · success : oui', $history);
         $this->assertStringContainsString('a annulé la modification proposée', $history);
+    }
+
+    public function test_retry_after_agent_error(): void {
+        global $DB;
+        [$course, $cm, $context, $student] = $this->activity();
+        $this->setUser($student);
+        agents::ask($cm, $context, $course, 'Bonjour');
+        // The agent prepares a change, then RAGFlow fails: the change is cancelled and the question asked again.
+        $this->pending = [];
+        $this->ragreplies[] = function () {
+            $this->pending = [['id' => 'act_2-y', 'outil' => 'add_forum_discussion', 'resume' => 'Discussion',
+                'destructif' => false, 'expire_at' => '2030-01-01T00:00:00+00:00']];
+            return [200, ['code' => 0, 'data' => ['session_id' => 'rag-sess-1', 'data' => [
+                'content' => "Je cherche.\n\n**ERROR**: GENERIC_ERROR - Object of type AssertionError is not JSON serializable"]]]];
+        };
+        $result = agents::ask($cm, $context, $course, 'Publie un message');
+        $this->assertSame('Vous avez **2 devoirs**.', $result['answer']);
+        $calls = $this->requests('~/agents/chat/completions$~');
+        $this->assertCount(3, $calls);
+        $this->assertSame('rag-sess-1', json_decode($calls[1]['body'], true)['session_id']);
+        $this->assertArrayNotHasKey('session_id', json_decode($calls[2]['body'], true), 'nouvelle conversation');
+        $cancel = $this->requests('~/session/actions/cancel$~');
+        $this->assertCount(1, $cancel);
+        $this->assertSame('act_2-y', json_decode($cancel[0]['body'], true)['action_id']);
+        $row = $DB->get_record('jumeau_agent', ['cmid' => $cm->id]);
+        $this->assertCount(2, agents::history($row));
+    }
+
+    public function test_agent_error_twice(): void {
+        global $DB;
+        [$course, $cm, $context, $student] = $this->activity();
+        $this->setUser($student);
+        $error = [200, ['code' => 0, 'data' => ['data' => ['content' => '', 'error' => '**ERROR**: GENERIC_ERROR']]]];
+        $this->ragreplies = [$error, $error];
+        try {
+            agents::ask($cm, $context, $course, 'Bonjour');
+            $this->fail('exception attendue');
+        } catch (jumeaux_exception $e) {
+            $this->assertSame(get_string('agents_failed', 'mod_jumeau'), $e->getMessage());
+        }
+        $this->assertCount(agents::ATTEMPTS, $this->requests('~/agents/chat/completions$~'));
+        $this->assertCount(0, agents::history($DB->get_record('jumeau_agent', ['cmid' => $cm->id])));
+    }
+
+    public function test_result_text(): void {
+        $this->assertSame('quizid : 9 · cmid : 40', agents::result_text(['quizid' => 9, 'cmid' => 40, 'warnings' => []]));
+        $this->assertSame('ids : 3 · ids : 4', agents::result_text(['ids' => [3, 4]]));
+        $this->assertSame('', agents::result_text(null));
+        $this->assertSame(400, \core_text::strlen(agents::result_text(['x' => str_repeat('a', 900)])));
     }
 
     public function test_role_without_agent(): void {

@@ -46,6 +46,9 @@ class agents {
     /** @var int Characters kept from each earlier answer. */
     public const HISTORY_CHARS = 1500;
 
+    /** @var int Tries of a question when the agent fails on the way (first try included). */
+    public const ATTEMPTS = 2;
+
     /** @var string Name of the Moodle web service. */
     public const SERVICE_NAME = 'Agents Jumeaux';
 
@@ -488,19 +491,66 @@ class agents {
         if ((string) $session->ragsession !== '') {
             $body['session_id'] = $session->ragsession;
         }
+        // Changes already waiting before this question: a failed attempt must not leave duplicates of the others.
+        $before = array_column(self::actions($cm, $context), 'id');
         // The agent may take a while (several tools): do not keep the person's other Moodle pages waiting.
         \core\session\manager::write_close();
-        $data = self::ragflow($body);
-        $result = is_array($data['data'] ?? null) ? $data['data'] : [];
-        if (is_string($data['data'] ?? null)) {
-            throw new jumeaux_exception(get_string('agents_failed', 'mod_jumeau'));
+        for ($attempt = 1;; $attempt++) {
+            $data = self::ragflow($body);
+            $result = is_array($data['data'] ?? null) ? $data['data'] : [];
+            $content = (string) ($result['data']['content'] ?? '');
+            $failed = is_string($data['data'] ?? null) || strpos($content, '**ERROR**') !== false
+                || ($content === '' && !empty($result['data']['error']));
+            if (!$failed) {
+                break;
+            }
+            // The agent failed on the way (RAGFlow error): once, cancel what it prepared and ask again, in a new
+            // conversation since a failed run can leave it unusable.
+            if ($attempt >= self::ATTEMPTS) {
+                throw new jumeaux_exception(get_string('agents_failed', 'mod_jumeau'));
+            }
+            foreach (self::actions($cm, $context) as $action) {
+                if (!in_array($action['id'], $before, true)) {
+                    self::mcp('/session/actions/cancel', ['session' => $session->ref, 'action_id' => $action['id']]);
+                }
+            }
+            unset($body['session_id']);
         }
         if (!empty($result['session_id']) && $result['session_id'] !== $session->ragsession) {
             $DB->set_field('jumeau_agent', 'ragsession', (string) $result['session_id'], ['id' => $session->id]);
         }
-        $answer = self::clean_answer((string) ($result['data']['content'] ?? ''));
+        $answer = self::clean_answer($content);
         self::remember($session, $question, $answer);
         return ['answer' => $answer, 'actions' => self::actions($cm, $context)];
+    }
+
+    /**
+     * Moodle's answer to a change, as short text for the agent ("categoryid : 77 · name : Banque").
+     *
+     * @param mixed $value Decoded answer.
+     * @param string $prefix Key of the enclosing value.
+     * @return string
+     */
+    public static function result_text($value, string $prefix = ''): string {
+        $parts = [];
+        if (is_array($value)) {
+            foreach ($value as $key => $item) {
+                if ($key === 'warnings' && empty($item)) {
+                    continue;
+                }
+                $name = is_int($key) ? $prefix : ($prefix !== '' ? $prefix . '.' . $key : (string) $key);
+                $text = self::result_text($item, $name);
+                if ($text !== '') {
+                    $parts[] = $text;
+                }
+            }
+            $text = implode(' · ', $parts);
+        } else if ($value === null || $value === '') {
+            return '';
+        } else {
+            $text = ($prefix !== '' ? $prefix . ' : ' : '') . (is_bool($value) ? ($value ? 'oui' : 'non') : (string) $value);
+        }
+        return \core_text::substr($text, 0, 400);
     }
 
     /**
@@ -564,6 +614,8 @@ class agents {
         $answer = str_replace('<think>', '', $answer);
         // Progress notes such as "Running the get_grades_table_16 tool...".
         $answer = preg_replace('~[ \t]*Running the [\w.\-]+ tool\.\.\.\s*~', "\n", $answer);
+        // Never show a technical error to the person.
+        $answer = preg_replace('~\*\*ERROR\*\*.*$~m', '', $answer);
         return trim($answer);
     }
 
@@ -598,10 +650,15 @@ class agents {
         try {
             $data = self::mcp('/session/actions/confirm', ['session' => $session->ref, 'action_id' => $actionid]);
         } catch (jumeaux_exception $e) {
+            self::remember($session, '(La personne a confirmé la modification proposée, mais Moodle l\'a refusée : '
+                . $e->getMessage() . ')', '');
             return ['done' => false, 'message' => $e->getMessage()];
         }
         $done = ($data['statut'] ?? '') === 'faite';
-        self::remember($session, $done ? '(La personne a confirmé la modification proposée : elle est faite dans Moodle.)'
+        // Moodle's answer gives the numbers of what was created (category, quiz, question...) for the next step.
+        $answer = self::result_text($data['resultat'] ?? null);
+        self::remember($session, $done ? '(La personne a confirmé la modification proposée : elle est faite dans Moodle.'
+            . ($answer !== '' ? ' Réponse de Moodle : ' . $answer : '') . ')'
             : '(La personne a confirmé la modification proposée, mais Moodle ne l\'a pas faite.)', '');
         return ['done' => $done, 'message' => get_string('agents_done', 'mod_jumeau')];
     }
