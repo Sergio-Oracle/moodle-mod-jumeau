@@ -49,6 +49,11 @@ class agents {
     /** @var int Tries of a question when the agent fails on the way (first try included). */
     public const ATTEMPTS = 2;
 
+    /** @var string Reminder sent once when an answer promises a change that no tool prepared. */
+    public const REMINDER = "(Rappel du système : votre réponse précédente annonçait une modification à confirmer, mais "
+        . "aucun outil n'a été appelé et rien n'est préparé. Appelez maintenant l'outil qui prépare cette modification, "
+        . "puis répondez.)";
+
     /** @var string Name of the Moodle web service. */
     public const SERVICE_NAME = 'Agents Jumeaux';
 
@@ -523,11 +528,40 @@ class agents {
         $actions = self::actions($cm, $context);
         // What was really prepared, so that the agent never takes its own words ("a button is shown") for a fact.
         $new = array_filter($actions, fn($a) => !in_array($a['id'], $before, true));
+        if (!$new && self::announces_change($answer)) {
+            // The answer promises a "Confirm" button but no tool prepared anything: ask once more, with a reminder,
+            // instead of showing a promise that nothing backs.
+            $retry = $body;
+            unset($retry['session_id']);
+            $retry['question'] = $question . "\n\n" . self::REMINDER;
+            $data = self::ragflow($retry);
+            $result2 = is_array($data['data'] ?? null) ? $data['data'] : [];
+            $content2 = (string) ($result2['data']['content'] ?? '');
+            if (!is_string($data['data'] ?? null) && strpos($content2, '**ERROR**') === false && $content2 !== '') {
+                $answer = self::clean_answer($content2);
+                $actions = self::actions($cm, $context);
+                $new = array_filter($actions, fn($a) => !in_array($a['id'], $before, true));
+            }
+            if (!$new && self::announces_change($answer)) {
+                $answer = get_string('agents_notprepared', 'mod_jumeau');
+            }
+        }
         $note = $new ? "\n(Préparé dans cette réponse, en attente du bouton « Confirmer » : "
             . implode(' ; ', array_map(fn($a) => strtok($a['summary'], "\n"), $new)) . ')'
             : "\n(Aucune modification n'a été préparée dans cette réponse.)";
         self::remember($session, $question, $answer . $note);
         return ['answer' => $answer, 'actions' => $actions];
+    }
+
+    /**
+     * Whether an answer tells the person that a change waits for the "Confirm" button.
+     *
+     * @param string $answer Cleaned answer.
+     * @return bool
+     */
+    public static function announces_change(string $answer): bool {
+        return (bool) preg_match('~bouton\W{0,6}(?:\w+\W{1,6}){0,2}confirmer|«\s*\**\s*confirmer\s*\**\s*»|\*\*confirmer\*\*'
+            . '|actions? préparées?|confirmer (?:cette|ces) (?:action|modification|création|suppression)~iu', $answer);
     }
 
     /**

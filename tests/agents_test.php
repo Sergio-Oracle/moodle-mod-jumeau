@@ -335,6 +335,47 @@ final class agents_test extends \advanced_testcase {
         $this->assertCount(0, agents::history($DB->get_record('jumeau_agent', ['cmid' => $cm->id])));
     }
 
+    public function test_promise_without_change_is_asked_again(): void {
+        global $DB;
+        [$course, $cm, $context, , $teacher] = $this->activity();
+        $this->setUser($teacher);
+        $this->pending = [];
+        $reply = fn($text) => [200, ['code' => 0, 'data' => ['session_id' => 'rag-sess-1', 'data' => ['content' => $text]]]];
+        $this->ragreplies = [
+            $reply("**Action préparée** : la question. Un bouton « Confirmer » s'affiche."),
+            function () use ($reply) {
+                $this->pending = null; // This time the tool was called.
+                return $reply('La question est prête : cliquez sur « Confirmer ».');
+            },
+        ];
+        $result = agents::ask($cm, $context, $course, 'Ajoute la question');
+        $this->assertSame('La question est prête : cliquez sur « Confirmer ».', $result['answer']);
+        $calls = $this->requests('~/agents/chat/completions$~');
+        $this->assertCount(2, $calls);
+        $this->assertStringContainsString(agents::REMINDER, json_decode($calls[1]['body'], true)['question']);
+        $row = $DB->get_record('jumeau_agent', ['cmid' => $cm->id]);
+        $this->assertStringContainsString('(Préparé dans cette réponse', agents::history_text(agents::history($row)));
+
+        // Still nothing prepared after the reminder: the promise is not shown.
+        $this->pending = [];
+        $this->ragreplies = [$reply('Un bouton « Confirmer » s\'affiche.'), $reply('Un bouton « Confirmer » s\'affiche.')];
+        $result = agents::ask($cm, $context, $course, 'Encore');
+        $this->assertSame(get_string('agents_notprepared', 'mod_jumeau'), $result['answer']);
+    }
+
+    public function test_announces_change(): void {
+        $yes = ["Un bouton « Confirmer » s'affiche.", 'Cliquez sur le bouton **Confirmer**.', '**Action préparée :**',
+            'Veuillez confirmer cette action via le bouton.', 'Cliquez sur « Confirmer » pour valider.'];
+        foreach ($yes as $text) {
+            $this->assertTrue(agents::announces_change($text), $text);
+        }
+        $no = ['Cliquez sur le bouton « Remettre le devoir » dans Moodle.', 'Oui, c\'est confirmé : le message est publié.',
+            'Vous avez 2 devoirs.'];
+        foreach ($no as $text) {
+            $this->assertFalse(agents::announces_change($text), $text);
+        }
+    }
+
     public function test_result_text(): void {
         $this->assertSame('quizid : 9 · cmid : 40', agents::result_text(['quizid' => 9, 'cmid' => 40, 'warnings' => []]));
         $this->assertSame('ids : 3 · ids : 4', agents::result_text(['ids' => [3, 4]]));

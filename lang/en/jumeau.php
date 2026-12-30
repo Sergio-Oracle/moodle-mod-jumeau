@@ -51,6 +51,7 @@ $string['agents_noanswer'] = 'The assistant gave no answer. Rephrase your questi
 $string['agents_norole'] = 'No assistant is set up for your role on this site.';
 $string['agents_notadmin'] = 'The administration assistant is for site administrators only.';
 $string['agents_notconfigured'] = 'The Moodle assistant is not set up on this site yet (MCP server and RAGFlow agents, in the plugin settings).';
+$string['agents_notprepared'] = 'I could not prepare this change. Rephrase your request or try again in a moment.';
 $string['agents_off'] = 'The Moodle assistant is not turned on in this activity.';
 $string['agents_open'] = 'Open the Moodle assistant';
 $string['agents_open_desc'] = 'Written conversation with an assistant that looks things up in Moodle for you and prepares the changes you confirm.';

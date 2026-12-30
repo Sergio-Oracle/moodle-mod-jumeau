@@ -51,6 +51,7 @@ $string['agents_noanswer'] = 'L\'assistant n\'a pas donné de réponse. Reformul
 $string['agents_norole'] = 'Aucun assistant n\'est prévu pour votre rôle sur ce site.';
 $string['agents_notadmin'] = 'L\'assistant administratif est réservé aux administrateurs du site.';
 $string['agents_notconfigured'] = 'L\'assistant Moodle n\'est pas encore configuré sur ce site (serveur MCP et agents RAGFlow, dans les réglages du plugin).';
+$string['agents_notprepared'] = 'Je n\'ai pas pu préparer cette modification. Reformulez votre demande ou réessayez dans un instant.';
 $string['agents_off'] = 'L\'assistant Moodle n\'est pas activé dans cette activité.';
 $string['agents_open'] = 'Ouvrir l\'assistant Moodle';
 $string['agents_open_desc'] = 'Conversation écrite avec un assistant qui consulte Moodle pour vous et prépare les modifications que vous confirmez.';

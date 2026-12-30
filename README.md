@@ -140,6 +140,10 @@ outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modificati
 - **Relance automatique** (depuis la 0.5.4) : si l'agent échoue en route (erreur de RAGFlow), le plugin annule ce qu'il
   avait préparé pendant cet essai et repose la question une fois, dans une nouvelle conversation RAGFlow. Aucun message
   d'erreur technique n'est affiché.
+- **Promesse sans action** (depuis la 0.5.5-0.5.6) : après chaque réponse, le plugin note dans l'historique ce qui a
+  vraiment été préparé. Si une réponse annonce le bouton « Confirmer » alors qu'aucun outil n'a rien préparé, la
+  question est reposée une fois avec un rappel ; si rien n'est toujours préparé, la personne lit « Je n'ai pas pu préparer
+  cette modification » au lieu d'une promesse vide.
 
 ## Données et sécurité
 
