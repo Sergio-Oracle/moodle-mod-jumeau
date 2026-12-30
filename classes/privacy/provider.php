@@ -52,6 +52,10 @@ class provider implements
             'history' => 'privacy:metadata:jumeau_agent:history',
             'expires' => 'privacy:metadata:jumeau_agent:expires',
         ], 'privacy:metadata:jumeau_agent');
+        $collection->add_database_table('jumeau_voice', [
+            'userid' => 'privacy:metadata:jumeau_voice:userid',
+            'expires' => 'privacy:metadata:jumeau_voice:expires',
+        ], 'privacy:metadata:jumeau_voice');
         $collection->add_external_location_link('jumeaux', [
             'learner_ref' => 'privacy:metadata:jumeaux:learner_ref',
             'learner_name' => 'privacy:metadata:jumeaux:learner_name',
@@ -128,6 +132,7 @@ class provider implements
         self::delete_remote(['activity_ref' => (string) $cm->id]);
         $DB->delete_records('jumeau_conv', ['jumeauid' => $cm->instance]);
         $DB->delete_records('jumeau_agent', ['cmid' => $cm->id]);
+        $DB->delete_records('jumeau_voice', ['cmid' => $cm->id]);
     }
 
     #[\Override]
@@ -139,6 +144,7 @@ class provider implements
                 self::delete_remote(['learner_ref' => conversations::learner_ref($userid), 'activity_ref' => (string) $cm->id]);
                 $DB->delete_records('jumeau_conv', ['jumeauid' => $cm->instance, 'userid' => $userid]);
                 $DB->delete_records('jumeau_agent', ['cmid' => $cm->id, 'userid' => $userid]);
+                $DB->delete_records('jumeau_voice', ['cmid' => $cm->id, 'userid' => $userid]);
             }
         }
     }
@@ -154,6 +160,7 @@ class provider implements
             self::delete_remote(['learner_ref' => conversations::learner_ref((int) $userid), 'activity_ref' => (string) $cm->id]);
             $DB->delete_records('jumeau_conv', ['jumeauid' => $cm->instance, 'userid' => $userid]);
             $DB->delete_records('jumeau_agent', ['cmid' => $cm->id, 'userid' => $userid]);
+            $DB->delete_records('jumeau_voice', ['cmid' => $cm->id, 'userid' => $userid]);
         }
     }
 

@@ -101,5 +101,30 @@ function xmldb_jumeau_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026123002, 'jumeau');
     }
 
+    if ($oldversion < 2026123100) {
+        // The twin may hand the person's Moodle requests to the assistant (option of the activity, off by default).
+        $table = new xmldb_table('jumeau');
+        $field = new xmldb_field('voiceagents', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'agents');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $table = new xmldb_table('jumeau_voice');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('keyhash', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('seq', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('expires', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('keyhash', XMLDB_INDEX_UNIQUE, ['keyhash']);
+            $table->add_index('usercm', XMLDB_INDEX_NOTUNIQUE, ['userid', 'cmid']);
+            $table->add_index('expires', XMLDB_INDEX_NOTUNIQUE, ['expires']);
+            $dbman->create_table($table);
+        }
+        upgrade_mod_savepoint(true, 2026123100, 'jumeau');
+    }
+
     return true;
 }

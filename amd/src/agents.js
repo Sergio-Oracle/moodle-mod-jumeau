@@ -136,6 +136,44 @@ define([], function() {
     };
 
     return {
+        /**
+         * Activity page of the twin: shows the changes the assistant prepared at the twin's request.
+         *
+         * @param {Number} cmid Activity.
+         */
+        voice: function(cmid) {
+            var log = document.getElementById('mod-jumeau-agents-log');
+            var zone = document.getElementById('mod-jumeau-agents-actions');
+            var status = document.getElementById('mod-jumeau-agents-status');
+            var seq = 0;
+            var busy = false;
+            var stop = Date.now() + 3600 * 1000; // Life of the twin's access to the assistant.
+            var timer = null;
+            var poll = function() {
+                if (busy || document.hidden || zone.querySelector('button:disabled')) {
+                    return;
+                }
+                if (Date.now() > stop) {
+                    clearInterval(timer);
+                    return;
+                }
+                busy = true;
+                call(cmid, 'voice', {seq: seq}).then(function(result) {
+                    if (result && result.actions && result.seq > seq) {
+                        seq = result.seq;
+                        showActions(cmid, zone, log, result.actions, status);
+                    }
+                    return result;
+                }).catch(function() {
+                    return null;
+                }).then(function() {
+                    busy = false;
+                    return null;
+                });
+            };
+            timer = setInterval(poll, 4000);
+        },
+
         init: function(cmid) {
             var form = document.getElementById('mod-jumeau-agents-form');
             var input = document.getElementById('mod-jumeau-agents-question');

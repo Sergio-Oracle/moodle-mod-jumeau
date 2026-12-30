@@ -74,7 +74,7 @@ class conversations {
             'rag' => $rag,
             // Teacher's contact details: the twin gives them only if the student asks.
             'contact' => (string) ($jumeau->contact ?? ''),
-        ]);
+        ] + self::assistant($jumeau, $cm));
         $now = time();
         $DB->insert_record('jumeau_conv', (object) [
             'jumeauid' => $jumeau->id, 'userid' => $user->id, 'sessionid' => $session['session_id'],
@@ -82,6 +82,24 @@ class conversations {
             'timecreated' => $now, 'timemodified' => $now,
         ]);
         return $session['join_url'];
+    }
+
+    /**
+     * Access of the twin to the person's Moodle assistant (voice option of the activity), none when off.
+     *
+     * @param \stdClass $jumeau Activity record.
+     * @param \cm_info|\stdClass $cm Course module.
+     * @return array ['assistant' => {url, key}] or []
+     */
+    private static function assistant(\stdClass $jumeau, $cm): array {
+        $context = \context_module::instance($cm->id);
+        if (!agents::voice_available($jumeau, $context)) {
+            return [];
+        }
+        return ['assistant' => [
+            'url' => (new \moodle_url('/mod/jumeau/agents_voice.php'))->out(false),
+            'key' => agents::voice_key($cm),
+        ]];
     }
 
     /**

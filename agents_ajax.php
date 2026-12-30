@@ -72,6 +72,15 @@ try {
         case 'cancel':
             $result = ['cancelled' => $agents::cancel($cm, $context, required_param('action', PARAM_ALPHANUMEXT))];
             break;
+        case 'voice':
+            // Activity page polling while the twin talks: a counter read in the database, the changes only when the
+            // twin handed a new request to the assistant.
+            $seq = $agents::voice_seq($cm);
+            $result = ['seq' => $seq];
+            if ($seq > optional_param('seq', 0, PARAM_INT)) {
+                $result['actions'] = $agents::actions($cm, $context);
+            }
+            break;
         case 'end':
             $agents::close($cm);
             $result = ['ended' => true];

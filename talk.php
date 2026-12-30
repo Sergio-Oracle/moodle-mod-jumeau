@@ -59,6 +59,19 @@ echo html_writer::tag('iframe', '', [
     'referrerpolicy' => 'no-referrer',
     'style' => 'width:100%;height:min(78vh,780px);border:0;border-radius:12px;background:#0b1220',
 ]);
+if (\mod_jumeau\agents::voice_available($jumeau, $context)) {
+    // Changes prepared by the assistant at the twin's request: the person decides here, never the twin.
+    $zone = html_writer::tag('h3', get_string('voice_title', 'mod_jumeau'), ['class' => 'h6 mb-1']);
+    $zone .= html_writer::tag('p', get_string('voice_intro', 'mod_jumeau'), ['class' => 'small text-muted mb-2']);
+    $zone .= html_writer::div('', 'mod-jumeau-agents-actions', ['id' => 'mod-jumeau-agents-actions']);
+    $zone .= html_writer::span('', 'small text-muted', ['id' => 'mod-jumeau-agents-status']);
+    $zone .= html_writer::div('', 'mod-jumeau-agents-log d-flex flex-column gap-2', [
+        'id' => 'mod-jumeau-agents-log', 'aria-live' => 'polite']);
+    echo html_writer::div($zone, 'mt-3 p-3 border rounded');
+    $PAGE->requires->js_call_amd('mod_jumeau/agents', 'voice', [$cm->id]);
+    $PAGE->requires->strings_for_js(['agents_assistant', 'agents_thinking', 'agents_confirm', 'agents_cancel',
+        'agents_pending', 'agents_pending_destructive', 'agents_cancelled', 'agents_error', 'agents_you'], 'mod_jumeau');
+}
 echo html_writer::div(html_writer::link(
     new moodle_url('/mod/jumeau/view.php', ['id' => $cm->id]),
     get_string('back', 'mod_jumeau')

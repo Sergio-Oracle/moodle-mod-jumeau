@@ -431,6 +431,72 @@ final class agents_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('jumeau_agent', ['cmid' => $cm->id]));
     }
 
+    public function test_voice_key(): void {
+        global $DB;
+        [$course, $cm, $context, $student] = $this->activity();
+        $jumeau = $DB->get_record('jumeau', ['id' => $cm->instance]);
+        $this->setUser($student);
+        $this->assertFalse(agents::voice_available($jumeau, $context), 'option désactivée par défaut');
+        $DB->set_field('jumeau', 'voiceagents', 1, ['id' => $jumeau->id]);
+        $jumeau->voiceagents = 1;
+        $this->assertTrue(agents::voice_available($jumeau, $context));
+
+        $this->assertSame(-1, agents::voice_seq($cm));
+        $key = agents::voice_key($cm);
+        $this->assertMatchesRegularExpression('~^[0-9a-f]{64}$~', $key);
+        $this->assertFalse($DB->record_exists('jumeau_voice', ['keyhash' => $key]), 'seule l\'empreinte est gardée');
+        $row = agents::voice_row($key);
+        $this->assertEquals($student->id, $row->userid);
+        $this->assertEquals($cm->id, $row->cmid);
+        $this->assertNull(agents::voice_row('autre'));
+        $this->assertNull(agents::voice_row(str_repeat('a', 64)));
+        $this->assertSame(0, agents::voice_seq($cm));
+        $this->assertSame(1, agents::voice_bump($row));
+        $this->assertSame(1, agents::voice_seq($cm));
+
+        // A new conversation replaces the key; an expired key stops working and is cleaned up.
+        $second = agents::voice_key($cm);
+        $this->assertNull(agents::voice_row($key));
+        $this->assertNotNull(agents::voice_row($second));
+        $DB->set_field('jumeau_voice', 'expires', time() - 1, ['userid' => $student->id]);
+        $this->assertNull(agents::voice_row($second));
+        $this->assertSame(-1, agents::voice_seq($cm));
+        (new task\cleanup_agents())->execute();
+        $this->assertFalse($DB->record_exists('jumeau_voice', ['userid' => $student->id]));
+    }
+
+    public function test_voice_access_sent_to_the_twin(): void {
+        global $DB;
+        [$course, $cm, $context, $student] = $this->activity();
+        $this->mock->on('POST', '~/api/v1/integration/sessions$~', [201, ['session_id' => 's1', 'join_url' => 'u',
+            'expires_at' => '2030-01-01T00:00:00Z']]);
+        $jumeau = $DB->get_record('jumeau', ['id' => $cm->instance]);
+        $sent = function () {
+            $calls = $this->requests('~/integration/sessions$~');
+            return json_decode(end($calls)['body'], true);
+        };
+        conversations::start($jumeau, $cm, $course, $student);
+        $this->assertArrayNotHasKey('assistant', $sent(), 'rien sans l\'option');
+
+        $DB->set_field('jumeau', 'voiceagents', 1, ['id' => $jumeau->id]);
+        $jumeau->voiceagents = 1;
+        $this->setUser($student);
+        $DB->delete_records('jumeau_conv'); // The fake platform gives the same session id again.
+        conversations::start($jumeau, $cm, $course, $student);
+        $assistant = $sent()['assistant'];
+        $this->assertStringEndsWith('/mod/jumeau/agents_voice.php', $assistant['url']);
+        $this->assertNotNull(agents::voice_row($assistant['key']));
+    }
+
+    public function test_spoken(): void {
+        $text = agents::spoken("## Notes\n\n| Devoir | Note |\n|---|---|\n| TP1 | **15** |\n\n- Moyenne : \x6015\x60");
+        $this->assertStringNotContainsString('*', $text);
+        $this->assertStringNotContainsString('|', $text);
+        $this->assertStringNotContainsString('#', $text);
+        $this->assertStringContainsString('TP1 ; 15', $text);
+        $this->assertStringContainsString('Moyenne : 15', $text);
+    }
+
     public function test_mcp_down(): void {
         [$course, $cm, $context, $student] = $this->activity();
         $this->setUser($student);

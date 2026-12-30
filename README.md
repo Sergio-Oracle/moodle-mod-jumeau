@@ -149,6 +149,24 @@ outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modificati
   ou « tout est fait »). Exemple : « ajoute au quiz une question vrai/faux » = catégorie, question puis ajout au quiz,
   trois confirmations sans rien retaper.
 
+### Le jumeau utilise l'assistant (depuis la 0.6.0)
+
+- **Dans l'activité** : case « Le jumeau peut utiliser l'assistant Moodle », **désactivée par défaut**, utilisable
+  seulement si « Proposer l'assistant Moodle » est cochée.
+- **Ce que fait le jumeau** : quand on lui parle de Moodle (notes, dates, devoirs, participants, création ou
+  modification), il dit une courte phrase d'attente, transmet la demande à l'assistant de la personne, puis répond à
+  l'oral. C'est le même assistant que la conversation écrite (mêmes droits, même historique, même relance).
+- **Aucune modification par la voix** : ce qui est préparé s'affiche **sous le jumeau**, dans la page Moodle, avec
+  « Confirmer » et « Annuler ». Le jumeau ne peut ni confirmer ni annuler. Après « Confirmer », la suite de la demande
+  s'affiche au même endroit.
+- **Accès du jumeau** : à l'ouverture de la conversation, le plugin donne à la plateforme Jumeaux une adresse
+  (`/mod/jumeau/agents_voice.php`) et une clé aléatoire propre à la personne et à l'activité, valable **une heure**,
+  remplacée à chaque nouvelle conversation. Moodle n'en garde que l'empreinte ; la plateforme la garde chiffrée et
+  l'efface à la fin de la conversation. À chaque demande, Moodle vérifie de nouveau que la personne voit l'activité et
+  peut parler au jumeau.
+- **Prérequis** : la plateforme Jumeaux doit pouvoir joindre l'adresse du Moodle (HTTPS) ; une plateforme plus
+  ancienne ignore simplement l'option.
+
 ## Données et sécurité
 
 | Donnée | Ce que fait le plugin |

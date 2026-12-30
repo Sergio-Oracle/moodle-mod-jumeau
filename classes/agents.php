@@ -437,6 +437,7 @@ class agents {
      */
     public static function cleanup(): int {
         global $DB;
+        $DB->delete_records_select('jumeau_voice', 'expires < ?', [time()]); // Keys of the twin's voice agent.
         if (!$DB->record_exists('jumeau_agent', []) && !$DB->record_exists('external_services', ['shortname' => self::SERVICE])) {
             return 0; // Assistant never used on this site.
         }
@@ -757,6 +758,88 @@ class agents {
             self::remember($session, '(La personne a annulé la modification proposée : rien n\'a été fait.)', '');
         }
         return !empty($data['cancelled']);
+    }
+
+    /**
+     * Whether the twin of this activity may hand the person's Moodle requests to the assistant (voice option).
+     *
+     * @param \stdClass $jumeau Activity record.
+     * @param \context_module $context Activity context.
+     * @return bool
+     */
+    public static function voice_available(\stdClass $jumeau, \context_module $context): bool {
+        return !empty($jumeau->voiceagents) && self::available($jumeau, $context);
+    }
+
+    /**
+     * New key letting the twin's voice agent ask the assistant for the current user in this activity (one hour).
+     * Only its fingerprint is kept; the earlier keys of the person for this activity stop working.
+     *
+     * @param \cm_info|\stdClass $cm Activity.
+     * @return string The key, given once to the twin platform.
+     */
+    public static function voice_key($cm): string {
+        global $DB, $USER;
+        $key = bin2hex(random_bytes(32));
+        $DB->delete_records('jumeau_voice', ['userid' => $USER->id, 'cmid' => $cm->id]);
+        $DB->insert_record('jumeau_voice', (object) ['userid' => (int) $USER->id, 'cmid' => (int) $cm->id,
+            'keyhash' => hash('sha256', $key), 'seq' => 0, 'expires' => time() + self::TTL, 'timecreated' => time()]);
+        return $key;
+    }
+
+    /**
+     * Valid voice key, null when unknown or expired.
+     *
+     * @param string $key Key sent by the twin's voice agent.
+     * @return \stdClass|null Row of jumeau_voice.
+     */
+    public static function voice_row(string $key): ?\stdClass {
+        global $DB;
+        if (!preg_match('~^[0-9a-f]{64}$~', $key)) {
+            return null;
+        }
+        $row = $DB->get_record('jumeau_voice', ['keyhash' => hash('sha256', $key)]);
+        return $row && $row->expires > time() ? $row : null;
+    }
+
+    /**
+     * Note that the twin asked the assistant (the activity page then shows the changes waiting for the person).
+     *
+     * @param \stdClass $row Row of jumeau_voice.
+     * @return int New counter.
+     */
+    public static function voice_bump(\stdClass $row): int {
+        global $DB;
+        $seq = (int) $row->seq + 1;
+        $DB->set_field('jumeau_voice', 'seq', $seq, ['id' => $row->id]);
+        return $seq;
+    }
+
+    /**
+     * Counter of the twin's requests for the current user in this activity, -1 without a valid voice key.
+     *
+     * @param \cm_info|\stdClass $cm Activity.
+     * @return int
+     */
+    public static function voice_seq($cm): int {
+        global $DB, $USER;
+        $row = $DB->get_record('jumeau_voice', ['userid' => $USER->id, 'cmid' => $cm->id]);
+        return $row && $row->expires > time() ? (int) $row->seq : -1;
+    }
+
+    /**
+     * Answer of the assistant as plain text for the voice (no Markdown marks, no tables, bounded).
+     *
+     * @param string $answer Answer (Markdown).
+     * @return string
+     */
+    public static function spoken(string $answer): string {
+        $text = preg_replace('~^\s*\|?\s*:?-{3,}.*$~m', '', $answer); // Table separators.
+        $text = preg_replace('~\s*\|\s*~', ' ; ', $text);
+        $text = preg_replace("~[*_\x60#>]+~u", '', $text); // Emphasis, code (backquote), titles, quotes.
+        $text = preg_replace('~^\s*[-•]\s+~mu', '', $text);
+        $text = trim(preg_replace("~[ \t]+~", ' ', preg_replace("~\n{2,}~", "\n", $text)), " ;\n");
+        return \core_text::substr($text, 0, 3000);
     }
 
     /**

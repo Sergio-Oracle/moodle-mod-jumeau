@@ -62,6 +62,9 @@ function jumeau_prepare_record(stdClass $data): stdClass {
     if (property_exists($data, 'agents')) {
         $data->agents = empty($data->agents) ? 0 : 1;
     }
+    if (property_exists($data, 'voiceagents')) {
+        $data->voiceagents = empty($data->agents) || empty($data->voiceagents) ? 0 : 1;
+    }
     $data->timemodified = time();
     return $data;
 }
@@ -129,6 +132,7 @@ function jumeau_delete_instance($id) {
             $DB->delete_records('external_tokens', ['id' => $row->tokenid]);
         }
         $DB->delete_records('jumeau_agent', ['cmid' => $cm->id]);
+        $DB->delete_records('jumeau_voice', ['cmid' => $cm->id]);
     }
     $DB->delete_records('jumeau', ['id' => $id]);
     return true;

@@ -126,6 +126,11 @@ class mod_jumeau_mod_form extends moodleform_mod {
             $mform->addElement('advcheckbox', 'agents', get_string('agentsoption', 'mod_jumeau'));
             $mform->setDefault('agents', 0);
             $mform->addHelpButton('agents', 'agentsoption', 'mod_jumeau');
+            // The twin itself may hand the person's Moodle requests to the assistant (confirmations stay on the page).
+            $mform->addElement('advcheckbox', 'voiceagents', get_string('voiceagents', 'mod_jumeau'));
+            $mform->setDefault('voiceagents', 0);
+            $mform->addHelpButton('voiceagents', 'voiceagents', 'mod_jumeau');
+            $mform->disabledIf('voiceagents', 'agents', 'notchecked');
         }
 
         $mform->addElement('header', 'privacysection', get_string('conversations', 'mod_jumeau'));
