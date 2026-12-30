@@ -67,11 +67,8 @@ if (!\mod_jumeau\config::has_platform()) {
         . html_writer::tag('p', get_string('view_devices', 'mod_jumeau'), ['class' => 'small text-muted mt-2 mb-0']);
 }
 
-// Moodle assistant (agents using the Moodle MCP server), when the teacher turned it on for this activity.
-if (
-    !empty($jumeau->agents) && \mod_jumeau\agents::is_configured()
-        && \mod_jumeau\agents::agent_id(\mod_jumeau\agents::role_for($context)) !== ''
-) {
+// Moodle assistant (optional): only when the site set it up and the teacher turned it on for this activity.
+if (\mod_jumeau\agents::available($jumeau, $context)) {
     $body .= html_writer::div(
         html_writer::link(
             new moodle_url('/mod/jumeau/agents.php', ['id' => $cm->id]),

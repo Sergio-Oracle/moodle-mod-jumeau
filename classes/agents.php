@@ -179,6 +179,67 @@ class agents {
     }
 
     /**
+     * What this site still lacks for the assistant ('' entries never returned). Empty when everything is ready.
+     * The assistant is optional: nothing else in the plugin depends on it.
+     *
+     * @return string[] Identifiers of language strings describing what is missing.
+     */
+    public static function missing(): array {
+        global $CFG;
+        if (!self::is_configured()) {
+            return ['agents_missing_settings'];
+        }
+        $missing = [];
+        if (empty($CFG->enablewebservices)) {
+            $missing[] = 'agents_missing_webservices';
+        }
+        if (!in_array('rest', explode(',', (string) ($CFG->webserviceprotocols ?? '')), true)) {
+            $missing[] = 'agents_missing_rest';
+        }
+        return $missing;
+    }
+
+    /**
+     * State of the assistant for the settings page: nothing when unused, otherwise ready or what is missing.
+     *
+     * @return string HTML.
+     */
+    public static function status_html(): string {
+        if (config::get('mcpurl') === null && config::secret('mcpkey') === '') {
+            return ''; // Optional feature not used on this site: nothing to report.
+        }
+        $missing = self::missing();
+        if (!$missing) {
+            return \html_writer::div(get_string('agents_status_ready', 'mod_jumeau'), 'alert alert-success mt-2 mb-0');
+        }
+        $items = array_map(fn($id) => get_string($id, 'mod_jumeau'), $missing);
+        return \html_writer::div(
+            get_string('agents_status_missing', 'mod_jumeau') . \html_writer::alist($items, ['class' => 'mb-0']),
+            'alert alert-warning mt-2 mb-0'
+        );
+    }
+
+    /**
+     * Can this person use the assistant in this activity? Never throws: false means the button stays hidden.
+     *
+     * @param \stdClass $jumeau Activity record.
+     * @param \context_module $context Activity context.
+     * @return bool
+     */
+    public static function available(\stdClass $jumeau, \context_module $context): bool {
+        if (empty($jumeau->agents)) {
+            return false;
+        }
+        try {
+            return !self::missing()
+                && self::agent_id(self::role_for($context)) !== ''
+                && has_capability('webservice/rest:use', \context_system::instance());
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
      * RAGFlow agent of a role, '' when none.
      *
      * @param string $role etudiant, enseignant or admin.
@@ -354,6 +415,9 @@ class agents {
      */
     public static function cleanup(): int {
         global $DB;
+        if (!$DB->record_exists('jumeau_agent', []) && !$DB->record_exists('external_services', ['shortname' => self::SERVICE])) {
+            return 0; // Assistant never used on this site.
+        }
         foreach ($DB->get_records_select('jumeau_agent', 'expires < ?', [time()]) as $row) {
             self::close_row($row);
         }

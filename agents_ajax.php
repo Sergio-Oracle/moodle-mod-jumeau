@@ -37,8 +37,7 @@ $context = context_module::instance($cm->id);
 require_capability('mod/jumeau:view', $context);
 
 $agents = '\mod_jumeau\agents';
-$role = $agents::role_for($context);
-if (empty($jumeau->agents) || !$agents::is_configured() || $agents::agent_id($role) === '') {
+if (!$agents::available($jumeau, $context)) {
     echo json_encode(['error' => get_string('agents_notconfigured', 'mod_jumeau')]);
     exit;
 }

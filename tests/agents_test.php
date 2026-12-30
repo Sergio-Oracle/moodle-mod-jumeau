@@ -129,6 +129,42 @@ final class agents_test extends \advanced_testcase {
         $this->assertFalse(agents::is_configured());
     }
 
+    public function test_optional_without_mcp(): void {
+        global $DB;
+        // A site without any MCP setting: the twin works, nothing is created for the assistant.
+        foreach (['mcpurl', 'mcpkey', 'mcpkeyhint', 'agent_etudiant', 'agent_enseignant'] as $name) {
+            unset_config($name, 'mod_jumeau');
+        }
+        [, $cm, $context, $student] = $this->activity();
+        $jumeau = $DB->get_record('jumeau', ['id' => $cm->instance]);
+        $this->setUser($student);
+        $this->assertFalse(agents::is_configured());
+        $this->assertSame(['agents_missing_settings'], agents::missing());
+        $this->assertFalse(agents::available($jumeau, $context));
+        $this->assertSame('', agents::status_html());
+        $this->assertSame(0, agents::cleanup());
+        $this->assertFalse($DB->record_exists('external_services', ['shortname' => agents::SERVICE]));
+        $this->assertEmpty($this->mock->requests);
+    }
+
+    public function test_hidden_when_webservices_off(): void {
+        global $DB, $CFG;
+        [, $cm, $context, $student] = $this->activity();
+        $jumeau = $DB->get_record('jumeau', ['id' => $cm->instance]);
+        $this->setUser($student);
+        set_config('enablewebservices', 0);
+        set_config('webserviceprotocols', '');
+        $this->assertSame(['agents_missing_webservices', 'agents_missing_rest'], agents::missing());
+        $this->assertFalse(agents::available($jumeau, $context));
+        $this->assertStringContainsString('alert-warning', agents::status_html());
+        set_config('enablewebservices', 1);
+        set_config('webserviceprotocols', 'rest');
+        $this->assertSame([], agents::missing());
+        $this->assertTrue(agents::available($jumeau, $context));
+        $jumeau->agents = 0; // Turned off in the activity.
+        $this->assertFalse(agents::available($jumeau, $context));
+    }
+
     public function test_student_question(): void {
         global $DB;
         [$course, $cm, $context, $student] = $this->activity();

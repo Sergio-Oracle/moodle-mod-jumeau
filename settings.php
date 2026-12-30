@@ -145,7 +145,7 @@ if ($ADMIN->fulltree) {
     $settings->add(new admin_setting_heading(
         'mod_jumeau/agentsheading',
         get_string('settings_agents', 'mod_jumeau'),
-        get_string('settings_agents_desc', 'mod_jumeau')
+        get_string('settings_agents_desc', 'mod_jumeau') . \mod_jumeau\agents::status_html()
     ));
     $settings->add(new admin_setting_configtext(
         'mod_jumeau/mcpurl',

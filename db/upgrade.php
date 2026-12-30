@@ -87,7 +87,7 @@ function xmldb_jumeau_upgrade($oldversion) {
             $table->add_index('expires', XMLDB_INDEX_NOTUNIQUE, ['expires']);
             $dbman->create_table($table);
         }
-        \mod_jumeau\agents::ensure_service();
+        // The "Agents Jumeaux" web service is only created when the assistant is first used (optional feature).
         upgrade_mod_savepoint(true, 2026123000, 'jumeau');
     }
 

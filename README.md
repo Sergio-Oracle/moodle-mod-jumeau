@@ -103,13 +103,17 @@ Il faut pour cela, dans RAGFlow (*Paramètres du modèle* ou *Fournisseurs de mo
 
 Après avoir réglé ces modèles, le bouton de relance des documents en échec relance aussi les médias d'origine.
 
-## Assistant Moodle (agents et serveur MCP), depuis la 0.5.0
+## Assistant Moodle (agents et serveur MCP), facultatif, depuis la 0.5.0
+
+> **Fonction facultative.** Le plugin s'installe et fonctionne sur n'importe quel Moodle 4.5 à 5.3 sans elle : si
+> aucun serveur MCP n'est renseigné, rien n'est créé (ni service web, ni jeton), la case n'apparaît pas dans les
+> activités et aucun bouton n'est affiché. Le jumeau, les documents du cours et les rapports ne dépendent pas d'elle.
 
 Une activité peut proposer, en plus du jumeau, une **conversation écrite avec un assistant Moodle**. Selon le rôle
 de la personne, l'assistant est l'agent **étudiant**, **enseignant** ou **administratif** de RAGFlow. Il utilise les
 outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modifications.
 
-- **Les droits sont ceux de la personne.** Le plugin crée le service web « Agents Jumeaux » et, à la première question,
+- **Les droits sont ceux de la personne.** À la première question, le plugin crée le service web « Agents Jumeaux » et
   un jeton Moodle au nom de la personne, valable **une heure**. Moodle décide donc lui-même de ce qu'elle peut voir ou
   changer.
 - **L'identité ne passe pas par l'IA.** Le plugin ouvre une session sur le serveur MCP et transmet sa référence dans un
@@ -121,6 +125,8 @@ outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modificati
   et la clé de RAGFlow sont celles de la section « Documents du cours ».
 - **Dans l'activité** : case « Proposer l'assistant Moodle », **désactivée par défaut**. Le bouton « Ouvrir
   l'assistant Moodle » apparaît alors sur la page de l'activité.
+- **Prérequis côté Moodle** (vérifiés dans la page de réglages, qui dit ce qui manque) : services web activés, protocole
+  REST activé, droit « webservice/rest:use » pour les utilisateurs. Sans eux, le bouton reste caché.
 - Les sessions expirées et leurs jetons sont supprimés par une tâche planifiée toutes les 10 minutes.
 
 ## Données et sécurité

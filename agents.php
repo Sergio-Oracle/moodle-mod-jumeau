@@ -38,7 +38,7 @@ $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
 $role = \mod_jumeau\agents::role_for($context);
-$ready = !empty($jumeau->agents) && \mod_jumeau\agents::is_configured() && \mod_jumeau\agents::agent_id($role) !== '';
+$ready = \mod_jumeau\agents::available($jumeau, $context);
 
 echo $OUTPUT->header();
 echo html_writer::tag('h2', get_string('agents_title', 'mod_jumeau'), ['class' => 'h4']);
