@@ -65,8 +65,8 @@ class agents {
     private const AGENT_TIMEOUT = 180;
 
     /**
-     * @var string[] Web service functions used by the MCP server's tools. Only those present on this site are added
-     * to the service (some come from other plugins).
+     * @var string[] Web service functions used by the MCP server's tools, and to name what a change will touch in its
+     * summary. Only those present on this site are added to the service (some come from other plugins).
      */
     public const FUNCTIONS = [
         'block_recentlyaccesseditems_get_recent_items',
@@ -90,6 +90,7 @@ class agents {
         'core_course_edit_module',
         'core_course_get_categories',
         'core_course_get_contents',
+        'core_course_get_course_module',
         'core_course_get_courses',
         'core_course_get_enrolled_users_by_cmid',
         'core_course_get_recent_courses',
@@ -107,6 +108,7 @@ class agents {
         'core_group_add_group_members',
         'core_group_create_groups',
         'core_group_get_course_groups',
+        'core_group_get_groups',
         'core_message_get_blocked_users',
         'core_notes_create_notes',
         'core_notes_get_course_notes',

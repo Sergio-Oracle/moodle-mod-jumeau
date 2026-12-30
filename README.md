@@ -120,6 +120,8 @@ outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modificati
   en-tête HTTP que RAGFlow relaie au serveur MCP. Le modèle d'IA ne la voit jamais.
 - **Aucune modification sans accord.** Une modification (note, inscription, quiz…) est seulement préparée ; elle
   s'affiche avec « Confirmer » et « Annuler », et n'est faite qu'au clic sur « Confirmer » (10 minutes au plus).
+  Depuis la 0.5.3, le résumé à confirmer donne le nom des éléments visés (cours, groupe, personne, activité, quiz,
+  forum, devoir), lu dans Moodle avec les droits de la personne, et signale un numéro qui ne correspond à rien.
 - **Réglages du site** (section « Assistant Moodle ») : adresse du serveur MCP, clé du plugin (`MCP_PLUGIN_KEY`),
   adresse IP du serveur MCP pour restreindre les jetons, et identifiant de l'agent RAGFlow de chaque rôle. L'adresse
   et la clé de RAGFlow sont celles de la section « Documents du cours ».
