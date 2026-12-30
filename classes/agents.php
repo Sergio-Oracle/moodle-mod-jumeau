@@ -49,6 +49,11 @@ class agents {
     /** @var int Tries of a question when the agent fails on the way (first try included). */
     public const ATTEMPTS = 2;
 
+    /** @var string Message sent to the agent after a confirmed change (%s: the person's request). */
+    public const FOLLOWUP = "(Suite automatique : la modification confirmée est faite. Poursuivez la demande de la personne : "
+        . "« %s ». S'il reste une étape, préparez-la maintenant en appelant l'outil qui convient ; si tout est fait, dites-le "
+        . "en une ou deux phrases.)";
+
     /** @var string Reminder sent once when an answer promises a change that no tool prepared. */
     public const REMINDER = "(Rappel du système : votre réponse précédente annonçait une modification à confirmer, mais "
         . "aucun outil n'a été appelé et rien n'est préparé. Appelez maintenant l'outil qui prépare cette modification, "
@@ -551,6 +556,34 @@ class agents {
             : "\n(Aucune modification n'a été préparée dans cette réponse.)";
         self::remember($session, $question, $answer . $note);
         return ['answer' => $answer, 'actions' => $actions];
+    }
+
+    /**
+     * After a confirmed change, let the agent go on with the person's request (next step, or "all done").
+     *
+     * Nothing is asked while other changes still wait for the person's decision, or when there is no request to go on
+     * with. The person never has to type "go on": the request is quoted to the agent, which is far more reliable.
+     *
+     * @param \cm_info|\stdClass $cm Activity.
+     * @param \context_module $context Activity context.
+     * @param \stdClass $course Course.
+     * @return array|null {answer, actions} or null when nothing was asked
+     */
+    public static function follow_up($cm, \context_module $context, \stdClass $course): ?array {
+        if (self::actions($cm, $context)) {
+            return null;
+        }
+        $request = '';
+        foreach (array_reverse(self::history(self::session($cm, $context))) as [$question]) {
+            if (strpos((string) $question, '(') !== 0) {
+                $request = (string) $question;
+                break;
+            }
+        }
+        if ($request === '') {
+            return null;
+        }
+        return self::ask($cm, $context, $course, sprintf(self::FOLLOWUP, $request));
     }
 
     /**

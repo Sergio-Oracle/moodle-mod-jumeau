@@ -55,6 +55,19 @@ try {
             break;
         case 'confirm':
             $result = $agents::confirm($cm, $context, required_param('action', PARAM_ALPHANUMEXT));
+            if ($result['done']) {
+                // The assistant goes on with the request by itself (next step, or "all done").
+                try {
+                    $next = $agents::follow_up($cm, $context, $course);
+                } catch (\mod_jumeau\jumeaux_exception $e) {
+                    $next = null; // The change is done: a failed follow-up must not hide it.
+                }
+                if ($next) {
+                    $answer = $next['answer'] !== '' ? $next['answer'] : get_string('agents_noanswer', 'mod_jumeau');
+                    $next['answer'] = format_text($answer, FORMAT_MARKDOWN, ['context' => $context]);
+                    $result['followup'] = $next;
+                }
+            }
             break;
         case 'cancel':
             $result = ['cancelled' => $agents::cancel($cm, $context, required_param('action', PARAM_ALPHANUMEXT))];

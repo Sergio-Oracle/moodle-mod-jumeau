@@ -74,7 +74,7 @@ define([], function() {
         item.scrollIntoView({block: 'nearest'});
     };
 
-    var showActions = function(cmid, zone, log, actions) {
+    var showActions = function(cmid, zone, log, actions, status) {
         zone.innerHTML = '';
         (actions || []).forEach(function(action) {
             var card = document.createElement('div');
@@ -97,18 +97,28 @@ define([], function() {
             var decide = function(op) {
                 yes.disabled = true;
                 no.disabled = true;
+                if (op === 'confirm') {
+                    status.textContent = str('agents_thinking'); // The assistant goes on with the request.
+                }
                 call(cmid, op, {action: action.id}).then(function(result) {
                     card.remove();
                     if (result.error) {
                         notice(log, result.error, 'warning');
                     } else if (op === 'confirm') {
                         notice(log, result.message, result.done ? 'success' : 'warning');
+                        if (result.followup) {
+                            bubble(log, 'assistant', result.followup.answer, true);
+                            showActions(cmid, zone, log, result.followup.actions, status);
+                        }
                     } else {
                         notice(log, str('agents_cancelled'), 'info');
                     }
                     return result;
                 }).catch(function() {
                     notice(log, str('agents_error'), 'warning');
+                }).then(function() {
+                    status.textContent = '';
+                    return null;
                 });
             };
             yes.addEventListener('click', function() {
@@ -152,7 +162,7 @@ define([], function() {
                         notice(log, result.error, 'warning');
                     } else {
                         bubble(log, 'assistant', result.answer, true);
-                        showActions(cmid, zone, log, result.actions);
+                        showActions(cmid, zone, log, result.actions, status);
                     }
                     return result;
                 }).catch(function() {

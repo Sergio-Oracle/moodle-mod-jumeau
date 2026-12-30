@@ -144,6 +144,10 @@ outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modificati
   vraiment été préparé. Si une réponse annonce le bouton « Confirmer » alors qu'aucun outil n'a rien préparé, la
   question est reposée une fois avec un rappel ; si rien n'est toujours préparé, la personne lit « Je n'ai pas pu préparer
   cette modification » au lieu d'une promesse vide.
+- **Enchaînement automatique** (depuis la 0.5.7) : après un clic sur « Confirmer », s'il ne reste aucune autre
+  modification en attente, l'assistant poursuit seul la demande de la personne (étape suivante avec un nouveau bouton,
+  ou « tout est fait »). Exemple : « ajoute au quiz une question vrai/faux » = catégorie, question puis ajout au quiz,
+  trois confirmations sans rien retaper.
 
 ## Données et sécurité
 

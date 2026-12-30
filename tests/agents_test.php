@@ -363,6 +363,25 @@ final class agents_test extends \advanced_testcase {
         $this->assertSame(get_string('agents_notprepared', 'mod_jumeau'), $result['answer']);
     }
 
+    public function test_follow_up_after_confirmation(): void {
+        [$course, $cm, $context, , $teacher] = $this->activity();
+        $this->setUser($teacher);
+        agents::ask($cm, $context, $course, 'Crée un quiz avec une question');
+        // Another change still waits: nothing is asked yet.
+        $this->assertNull(agents::follow_up($cm, $context, $course));
+        $this->pending = [];
+        $this->assertTrue(agents::confirm($cm, $context, 'act_1-x')['done']);
+        $next = agents::follow_up($cm, $context, $course);
+        $this->assertSame('Vous avez **2 devoirs**.', $next['answer']);
+        $calls = $this->requests('~/agents/chat/completions$~');
+        $question = json_decode(end($calls)['body'], true)['question'];
+        $this->assertSame(sprintf(agents::FOLLOWUP, 'Crée un quiz avec une question'), $question);
+        // The automatic message is not taken for the person's request the next time.
+        agents::follow_up($cm, $context, $course);
+        $calls = $this->requests('~/agents/chat/completions$~');
+        $this->assertStringContainsString('« Crée un quiz avec une question »', json_decode(end($calls)['body'], true)['question']);
+    }
+
     public function test_announces_change(): void {
         $yes = ["Un bouton « Confirmer » s'affiche.", 'Cliquez sur le bouton **Confirmer**.', '**Action préparée :**',
             'Veuillez confirmer cette action via le bouton.', 'Cliquez sur « Confirmer » pour valider.'];
