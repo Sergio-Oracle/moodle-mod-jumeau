@@ -520,8 +520,14 @@ class agents {
             $DB->set_field('jumeau_agent', 'ragsession', (string) $result['session_id'], ['id' => $session->id]);
         }
         $answer = self::clean_answer($content);
-        self::remember($session, $question, $answer);
-        return ['answer' => $answer, 'actions' => self::actions($cm, $context)];
+        $actions = self::actions($cm, $context);
+        // What was really prepared, so that the agent never takes its own words ("a button is shown") for a fact.
+        $new = array_filter($actions, fn($a) => !in_array($a['id'], $before, true));
+        $note = $new ? "\n(Préparé dans cette réponse, en attente du bouton « Confirmer » : "
+            . implode(' ; ', array_map(fn($a) => strtok($a['summary'], "\n"), $new)) . ')'
+            : "\n(Aucune modification n'a été préparée dans cette réponse.)";
+        self::remember($session, $question, $answer . $note);
+        return ['answer' => $answer, 'actions' => $actions];
     }
 
     /**
@@ -578,7 +584,13 @@ class agents {
         foreach (array_slice($history, -self::HISTORY_TURNS) as [$question, $answer]) {
             $lines[] = 'Personne : ' . $question;
             if ((string) $answer !== '') {
-                $lines[] = 'Assistant : ' . \core_text::substr((string) $answer, 0, self::HISTORY_CHARS);
+                // The note on what was prepared ends the answer: keep it even when the answer is cut.
+                $note = '';
+                if (preg_match('~\n(\((?:Préparé|Aucune modification)[^\n]*\))$~u', (string) $answer, $m)) {
+                    $note = "\n" . $m[1];
+                    $answer = \core_text::substr((string) $answer, 0, \core_text::strlen($answer) - \core_text::strlen($note));
+                }
+                $lines[] = 'Assistant : ' . \core_text::substr((string) $answer, 0, self::HISTORY_CHARS) . $note;
             }
         }
         return implode("\n", $lines);

@@ -187,6 +187,13 @@ final class agents_test extends \advanced_testcase {
         global $DB;
         [$course, $cm, $context, $student] = $this->activity();
         $this->setUser($student);
+        // The change is prepared by the agent while it answers.
+        $this->pending = [];
+        $this->ragreplies[] = function () {
+            $this->pending = null;
+            return [200, ['code' => 0, 'data' => ['event' => 'message_end', 'session_id' => 'rag-sess-1',
+                'data' => ['content' => '<think>raisonnement</think>Vous avez **2 devoirs**.', 'reference' => []]]]];
+        };
         $result = agents::ask($cm, $context, $course, 'Quels devoirs ?');
 
         $this->assertSame('Vous avez **2 devoirs**.', $result['answer']);
@@ -224,9 +231,15 @@ final class agents_test extends \advanced_testcase {
         // The conversation is given back to the agent by the plugin, encrypted at rest.
         $this->assertSame('', $rag['inputs']['historique']['value']);
         $this->assertSame(
-            "Personne : Quels devoirs ?\nAssistant : Vous avez **2 devoirs**.",
+            "Personne : Quels devoirs ?\nAssistant : Vous avez **2 devoirs**.\n"
+                . "(Préparé dans cette réponse, en attente du bouton « Confirmer » : Note 15 pour Awa (TP1))",
             $rag2['inputs']['historique']['value']
         );
+        // A change already waiting is not reported again as prepared by the next answer.
+        agents::ask($cm, $context, $course, 'Merci');
+        $rag3 = json_decode($this->requests('~/agents/chat/completions$~')[2]['body'], true);
+        $this->assertStringEndsWith("Assistant : Vous avez **2 devoirs**.\n(Aucune modification n'a été préparée dans cette "
+            . "réponse.)", $rag3['inputs']['historique']['value']);
         $this->assertStringNotContainsString('devoirs', $row->history);
         $this->assertCount(2, agents::history($row));
     }
@@ -241,6 +254,9 @@ final class agents_test extends \advanced_testcase {
         $this->assertStringContainsString('Question 5', $text);
         $this->assertSame(agents::HISTORY_TURNS, substr_count($text, 'Personne : '));
         $this->assertStringContainsString('Assistant : ' . str_repeat('a', agents::HISTORY_CHARS) . "\n", $text);
+        $none = "\n(Aucune modification n'a été préparée dans cette réponse.)";
+        $long = agents::history_text([['Q', str_repeat('b', 3000) . $none]]);
+        $this->assertStringEndsWith(str_repeat('b', 10) . $none, $long);
         $this->assertSame('Personne : (note)', agents::history_text([['(note)', '']]));
     }
 
