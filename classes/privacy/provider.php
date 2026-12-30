@@ -46,6 +46,11 @@ class provider implements
             'turns' => 'privacy:metadata:jumeau_conv:turns',
             'timecreated' => 'privacy:metadata:jumeau_conv:timecreated',
         ], 'privacy:metadata:jumeau_conv');
+        $collection->add_database_table('jumeau_agent', [
+            'userid' => 'privacy:metadata:jumeau_agent:userid',
+            'role' => 'privacy:metadata:jumeau_agent:role',
+            'expires' => 'privacy:metadata:jumeau_agent:expires',
+        ], 'privacy:metadata:jumeau_agent');
         $collection->add_external_location_link('jumeaux', [
             'learner_ref' => 'privacy:metadata:jumeaux:learner_ref',
             'learner_name' => 'privacy:metadata:jumeaux:learner_name',
@@ -54,6 +59,11 @@ class provider implements
             'contact' => 'privacy:metadata:jumeaux:contact',
             'replier_name' => 'privacy:metadata:jumeaux:replier_name',
         ], 'privacy:metadata:jumeaux');
+        $collection->add_external_location_link('agents', [
+            'question' => 'privacy:metadata:agents:question',
+            'firstname' => 'privacy:metadata:agents:firstname',
+            'token' => 'privacy:metadata:agents:token',
+        ], 'privacy:metadata:agents');
         return $collection;
     }
 
@@ -116,6 +126,7 @@ class provider implements
         }
         self::delete_remote(['activity_ref' => (string) $cm->id]);
         $DB->delete_records('jumeau_conv', ['jumeauid' => $cm->instance]);
+        $DB->delete_records('jumeau_agent', ['cmid' => $cm->id]);
     }
 
     #[\Override]
@@ -126,6 +137,7 @@ class provider implements
             if ($context instanceof \context_module && ($cm = get_coursemodule_from_id('jumeau', $context->instanceid))) {
                 self::delete_remote(['learner_ref' => conversations::learner_ref($userid), 'activity_ref' => (string) $cm->id]);
                 $DB->delete_records('jumeau_conv', ['jumeauid' => $cm->instance, 'userid' => $userid]);
+                $DB->delete_records('jumeau_agent', ['cmid' => $cm->id, 'userid' => $userid]);
             }
         }
     }
@@ -140,6 +152,7 @@ class provider implements
         foreach ($userlist->get_userids() as $userid) {
             self::delete_remote(['learner_ref' => conversations::learner_ref((int) $userid), 'activity_ref' => (string) $cm->id]);
             $DB->delete_records('jumeau_conv', ['jumeauid' => $cm->instance, 'userid' => $userid]);
+            $DB->delete_records('jumeau_agent', ['cmid' => $cm->id, 'userid' => $userid]);
         }
     }
 

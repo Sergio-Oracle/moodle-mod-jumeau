@@ -103,6 +103,26 @@ Il faut pour cela, dans RAGFlow (*Paramètres du modèle* ou *Fournisseurs de mo
 
 Après avoir réglé ces modèles, le bouton de relance des documents en échec relance aussi les médias d'origine.
 
+## Assistant Moodle (agents et serveur MCP), depuis la 0.5.0
+
+Une activité peut proposer, en plus du jumeau, une **conversation écrite avec un assistant Moodle**. Selon le rôle
+de la personne, l'assistant est l'agent **étudiant**, **enseignant** ou **administratif** de RAGFlow. Il utilise les
+outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modifications.
+
+- **Les droits sont ceux de la personne.** Le plugin crée le service web « Agents Jumeaux » et, à la première question,
+  un jeton Moodle au nom de la personne, valable **une heure**. Moodle décide donc lui-même de ce qu'elle peut voir ou
+  changer.
+- **L'identité ne passe pas par l'IA.** Le plugin ouvre une session sur le serveur MCP et transmet sa référence dans un
+  en-tête HTTP que RAGFlow relaie au serveur MCP. Le modèle d'IA ne la voit jamais.
+- **Aucune modification sans accord.** Une modification (note, inscription, quiz…) est seulement préparée ; elle
+  s'affiche avec « Confirmer » et « Annuler », et n'est faite qu'au clic sur « Confirmer » (10 minutes au plus).
+- **Réglages du site** (section « Assistant Moodle ») : adresse du serveur MCP, clé du plugin (`MCP_PLUGIN_KEY`),
+  adresse IP du serveur MCP pour restreindre les jetons, et identifiant de l'agent RAGFlow de chaque rôle. L'adresse
+  et la clé de RAGFlow sont celles de la section « Documents du cours ».
+- **Dans l'activité** : case « Proposer l'assistant Moodle », **désactivée par défaut**. Le bouton « Ouvrir
+  l'assistant Moodle » apparaît alors sur la page de l'activité.
+- Les sessions expirées et leurs jetons sont supprimés par une tâche planifiée toutes les 10 minutes.
+
 ## Données et sécurité
 
 | Donnée | Ce que fait le plugin |

@@ -18,6 +18,7 @@
         <FIELD NAME="contact" TYPE="char" LENGTH="300" NOTNULL="false" SEQUENCE="false" COMMENT="Teacher's contact details, given by the twin only when a student asks"/>
         <FIELD NAME="retentiondays" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="180" SEQUENCE="false"/>
         <FIELD NAME="completionminutes" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Completion: minutes of conversation"/>
+        <FIELD NAME="agents" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Moodle agents (MCP server) offered in this activity"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
@@ -93,6 +94,26 @@
       <INDEXES>
         <INDEX NAME="courseitem" UNIQUE="true" FIELDS="courseid, itemkey"/>
         <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="jumeau_agent" COMMENT="Open session of a person with a Moodle agent (MCP server), one hour at most">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="role" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="etudiant, enseignant or admin"/>
+        <FIELD NAME="refenc" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Session reference on the MCP server, encrypted"/>
+        <FIELD NAME="ragsession" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Conversation on the RAGFlow agent"/>
+        <FIELD NAME="tokenid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="One-hour Moodle token of the person"/>
+        <FIELD NAME="expires" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="usercm" UNIQUE="true" FIELDS="userid, cmid"/>
+        <INDEX NAME="expires" UNIQUE="false" FIELDS="expires"/>
       </INDEXES>
     </TABLE>
   </TABLES>

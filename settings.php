@@ -141,4 +141,39 @@ if ($ADMIN->fulltree) {
         get_string('includerestricted_desc', 'mod_jumeau'),
         0
     ));
+    // Moodle agents: RAGFlow agents using the Moodle MCP server's tools with the rights of the person who asks.
+    $settings->add(new admin_setting_heading(
+        'mod_jumeau/agentsheading',
+        get_string('settings_agents', 'mod_jumeau'),
+        get_string('settings_agents_desc', 'mod_jumeau')
+    ));
+    $settings->add(new admin_setting_configtext(
+        'mod_jumeau/mcpurl',
+        get_string('mcpurl', 'mod_jumeau'),
+        get_string('mcpurl_desc', 'mod_jumeau'),
+        '',
+        PARAM_URL
+    ));
+    $settings->add(new \mod_jumeau\admin\setting_secret_encrypted(
+        'mod_jumeau/mcpkey',
+        get_string('mcpkey', 'mod_jumeau'),
+        get_string('mcpkey_desc', 'mod_jumeau') . $hint('mcpkey'),
+        ''
+    ));
+    $settings->add(new admin_setting_configtext(
+        'mod_jumeau/mcpiprestriction',
+        get_string('mcpiprestriction', 'mod_jumeau'),
+        get_string('mcpiprestriction_desc', 'mod_jumeau'),
+        '',
+        PARAM_TEXT
+    ));
+    foreach (\mod_jumeau\agents::ROLES as $role) {
+        $settings->add(new admin_setting_configtext(
+            'mod_jumeau/agent_' . $role,
+            get_string('agent_' . $role, 'mod_jumeau'),
+            get_string('agent_desc', 'mod_jumeau'),
+            '',
+            PARAM_ALPHANUMEXT
+        ));
+    }
 }

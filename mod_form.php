@@ -121,6 +121,17 @@ class mod_jumeau_mod_form extends moodleform_mod {
             $mform->setDefault('contact', $USER->email ?? '');
         }
 
+        // Moodle agents (MCP server): off by default, the teacher chooses.
+        $mform->addElement('advcheckbox', 'agents', get_string('agentsoption', 'mod_jumeau'));
+        $mform->setDefault('agents', 0);
+        $mform->addHelpButton('agents', 'agentsoption', 'mod_jumeau');
+        if (!\mod_jumeau\agents::is_configured()) {
+            $mform->addElement('static', 'agentsnotready', '', html_writer::div(
+                get_string('agents_notconfigured', 'mod_jumeau'),
+                'form-text text-muted'
+            ));
+        }
+
         $mform->addElement('header', 'privacysection', get_string('conversations', 'mod_jumeau'));
         $mform->addElement('advcheckbox', 'transcript', get_string('transcript', 'mod_jumeau'));
         $mform->setDefault('transcript', 0);

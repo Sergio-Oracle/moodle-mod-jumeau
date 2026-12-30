@@ -34,4 +34,7 @@ $tasks = [
     // Figures of the conversations (completion, report) and expiry of transcripts.
     ['classname' => 'mod_jumeau\task\pull_sessions', 'blocking' => 0, 'minute' => '*/15', 'hour' => '*',
         'day' => '*', 'month' => '*', 'dayofweek' => '*'],
+    // Expired sessions with the Moodle agents and their one-hour tokens.
+    ['classname' => 'mod_jumeau\task\cleanup_agents', 'blocking' => 0, 'minute' => '*/10', 'hour' => '*',
+        'day' => '*', 'month' => '*', 'dayofweek' => '*'],
 ];

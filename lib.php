@@ -59,6 +59,9 @@ function jumeau_prepare_record(stdClass $data): stdClass {
     $data->retentiondays = max(0, (int) ($data->retentiondays ?? 180));
     // The form already sets 0 when the rule is unticked (data_postprocessing).
     $data->completionminutes = max(0, (int) ($data->completionminutes ?? 0));
+    if (property_exists($data, 'agents')) {
+        $data->agents = empty($data->agents) ? 0 : 1;
+    }
     $data->timemodified = time();
     return $data;
 }
@@ -120,6 +123,13 @@ function jumeau_delete_instance($id) {
         }
     }
     $DB->delete_records('jumeau_conv', ['jumeauid' => $id]);
+    if ($cm) {
+        // Open sessions with the Moodle agents end with the activity (their one-hour tokens too).
+        foreach ($DB->get_records('jumeau_agent', ['cmid' => $cm->id]) as $row) {
+            $DB->delete_records('external_tokens', ['id' => $row->tokenid]);
+        }
+        $DB->delete_records('jumeau_agent', ['cmid' => $cm->id]);
+    }
     $DB->delete_records('jumeau', ['id' => $id]);
     return true;
 }

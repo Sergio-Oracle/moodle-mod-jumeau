@@ -64,5 +64,32 @@ function xmldb_jumeau_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026120800, 'jumeau');
     }
 
+    if ($oldversion < 2026123000) {
+        // Moodle agents (student, teacher, administrator) through the Moodle MCP server: off in every activity.
+        $table = new xmldb_table('jumeau');
+        $field = new xmldb_field('agents', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'completionminutes');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $table = new xmldb_table('jumeau_agent');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('role', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('refenc', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $table->add_field('ragsession', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+            $table->add_field('tokenid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('expires', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('usercm', XMLDB_INDEX_UNIQUE, ['userid', 'cmid']);
+            $table->add_index('expires', XMLDB_INDEX_NOTUNIQUE, ['expires']);
+            $dbman->create_table($table);
+        }
+        \mod_jumeau\agents::ensure_service();
+        upgrade_mod_savepoint(true, 2026123000, 'jumeau');
+    }
+
     return true;
 }
