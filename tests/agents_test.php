@@ -202,6 +202,36 @@ final class agents_test extends \advanced_testcase {
         // The reference is stored encrypted.
         $row = $DB->get_record('jumeau_agent', ['userid' => $student->id, 'cmid' => $cm->id], '*', MUST_EXIST);
         $this->assertStringNotContainsString('ref-etudiant', $row->refenc);
+
+        // The conversation is given back to the agent by the plugin, encrypted at rest.
+        $this->assertSame('', $rag['inputs']['historique']['value']);
+        $this->assertSame(
+            "Personne : Quels devoirs ?\nAssistant : Vous avez **2 devoirs**.",
+            $rag2['inputs']['historique']['value']
+        );
+        $this->assertStringNotContainsString('devoirs', $row->history);
+        $this->assertCount(2, agents::history($row));
+    }
+
+    public function test_history_is_bounded(): void {
+        $history = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $history[] = ["Question $i", str_repeat('a', 2000)];
+        }
+        $text = agents::history_text($history);
+        $this->assertStringNotContainsString('Question 4', $text);
+        $this->assertStringContainsString('Question 5', $text);
+        $this->assertSame(agents::HISTORY_TURNS, substr_count($text, 'Personne : '));
+        $this->assertStringContainsString('Assistant : ' . str_repeat('a', agents::HISTORY_CHARS) . "\n", $text);
+        $this->assertSame('Personne : (note)', agents::history_text([['(note)', '']]));
+    }
+
+    public function test_clean_answer(): void {
+        $this->assertSame('Bonjour.', agents::clean_answer('<think>je réfléchis</think>Bonjour.'));
+        $this->assertSame('Aucune note.', agents::clean_answer('Running the get_grades_table_16 tool...Aucune note.'));
+        $this->assertSame('Voici.', agents::clean_answer("<think>Running the get_my_courses_17 tool...</think>\n\nVoici."));
+        $this->assertSame('Fin.', agents::clean_answer('raisonnement perdu</think>Fin.'));
+        $this->assertSame('', agents::clean_answer('Running the search_my_dateset_0 tool...'));
     }
 
     public function test_teacher_confirms_and_cancels(): void {
@@ -217,6 +247,13 @@ final class agents_test extends \advanced_testcase {
         $body = json_decode($this->requests('~/session/actions/confirm$~')[0]['body'], true);
         $this->assertSame(['session' => 'ref-enseignant', 'action_id' => 'act_1-x'], $body);
         $this->assertTrue(agents::cancel($cm, $context, 'act_1-x'));
+
+        // The agent is told what the person decided.
+        agents::ask($cm, $context, $course, 'Et ensuite ?');
+        $rag = json_decode($this->requests('~/agents/chat/completions$~')[1]['body'], true);
+        $history = $rag['inputs']['historique']['value'];
+        $this->assertStringContainsString('a confirmé la modification proposée : elle est faite', $history);
+        $this->assertStringContainsString('a annulé la modification proposée', $history);
     }
 
     public function test_role_without_agent(): void {

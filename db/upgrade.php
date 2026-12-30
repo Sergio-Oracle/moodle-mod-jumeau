@@ -91,5 +91,15 @@ function xmldb_jumeau_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026123000, 'jumeau');
     }
 
+    if ($oldversion < 2026123002) {
+        // The assistant keeps the conversation itself (the agent's own history carries progress notes).
+        $table = new xmldb_table('jumeau_agent');
+        $field = new xmldb_field('history', XMLDB_TYPE_TEXT, null, null, null, null, null, 'ragsession');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_mod_savepoint(true, 2026123002, 'jumeau');
+    }
+
     return true;
 }

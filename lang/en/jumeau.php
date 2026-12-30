@@ -174,6 +174,7 @@ $string['privacy:metadata:agents:question'] = 'The written question.';
 $string['privacy:metadata:agents:token'] = 'A Moodle token in your name, valid one hour, kept encrypted by the MCP server during the session.';
 $string['privacy:metadata:jumeau_agent'] = 'Session open with the Moodle assistant (one hour at most).';
 $string['privacy:metadata:jumeau_agent:expires'] = 'End of the session.';
+$string['privacy:metadata:jumeau_agent:history'] = 'The last exchanges of the conversation, encrypted, deleted with the session.';
 $string['privacy:metadata:jumeau_agent:role'] = 'Role of the assistant (student, teacher or administrator).';
 $string['privacy:metadata:jumeau_agent:userid'] = 'The person using the assistant.';
 $string['privacy:metadata:jumeau_conv'] = 'Conversations started by a student, with their figures.';

@@ -40,6 +40,12 @@ class agents {
     /** @var string Short name of the Moodle web service used by the agents. */
     public const SERVICE = 'mod_jumeau_agents';
 
+    /** @var int Exchanges of the conversation given back to the agent with each question. */
+    public const HISTORY_TURNS = 6;
+
+    /** @var int Characters kept from each earlier answer. */
+    public const HISTORY_CHARS = 1500;
+
     /** @var string Name of the Moodle web service. */
     public const SERVICE_NAME = 'Agents Jumeaux';
 
@@ -369,7 +375,8 @@ class agents {
             throw new jumeaux_exception(get_string('agents_unavailable', 'mod_jumeau'));
         }
         $row = (object) ['userid' => (int) $USER->id, 'cmid' => $cmid, 'role' => $role,
-            'refenc' => \core\encryption::encrypt((string) $data['session']), 'ragsession' => '', 'tokenid' => $tokenid,
+            'refenc' => \core\encryption::encrypt((string) $data['session']), 'ragsession' => '', 'history' => null,
+            'tokenid' => $tokenid,
             'expires' => $validuntil, 'timecreated' => time()];
         $row->id = $DB->insert_record('jumeau_agent', $row);
         $row->ref = (string) $data['session'];
@@ -466,6 +473,8 @@ class agents {
             'base' => $datasetid,
             'prenom' => (string) $USER->firstname,
             'role' => $session->role,
+            // The conversation so far, kept here without the agent's progress notes (which would mislead the model).
+            'historique' => self::history_text(self::history($session)),
         ];
         $body = [
             'agent_id' => self::agent_id($session->role),
@@ -487,9 +496,73 @@ class agents {
         if (!empty($result['session_id']) && $result['session_id'] !== $session->ragsession) {
             $DB->set_field('jumeau_agent', 'ragsession', (string) $result['session_id'], ['id' => $session->id]);
         }
-        $answer = (string) ($result['data']['content'] ?? '');
-        $answer = trim(preg_replace('~<think>.*?</think>~s', '', $answer));
+        $answer = self::clean_answer((string) ($result['data']['content'] ?? ''));
+        self::remember($session, $question, $answer);
         return ['answer' => $answer, 'actions' => self::actions($cm, $context)];
+    }
+
+    /**
+     * Earlier exchanges of the session.
+     *
+     * @param \stdClass $session Row of jumeau_agent.
+     * @return array[] [question, answer] pairs, oldest first.
+     */
+    public static function history(\stdClass $session): array {
+        if (empty($session->history)) {
+            return [];
+        }
+        $list = json_decode(self::decrypt((string) $session->history), true);
+        return is_array($list) ? $list : [];
+    }
+
+    /**
+     * The earlier exchanges as text for the agent ('' at the start of a conversation).
+     *
+     * @param array[] $history [question, answer] pairs.
+     * @return string
+     */
+    public static function history_text(array $history): string {
+        $lines = [];
+        foreach (array_slice($history, -self::HISTORY_TURNS) as [$question, $answer]) {
+            $lines[] = 'Personne : ' . $question;
+            if ((string) $answer !== '') {
+                $lines[] = 'Assistant : ' . \core_text::substr((string) $answer, 0, self::HISTORY_CHARS);
+            }
+        }
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Add an exchange to the session's history.
+     *
+     * @param \stdClass $session Row of jumeau_agent.
+     * @param string $question What the person said (or a note on what they did).
+     * @param string $answer The assistant's answer.
+     */
+    private static function remember(\stdClass $session, string $question, string $answer): void {
+        global $DB;
+        $history = array_slice(array_merge(self::history($session), [[$question, $answer]]), -self::HISTORY_TURNS);
+        $session->history = \core\encryption::encrypt(json_encode($history, JSON_UNESCAPED_UNICODE));
+        $DB->set_field('jumeau_agent', 'history', $session->history, ['id' => $session->id]);
+    }
+
+    /**
+     * Removes the agent's reasoning and progress notes, keeping only what is meant for the person.
+     *
+     * @param string $answer Raw content returned by the agent.
+     * @return string
+     */
+    public static function clean_answer(string $answer): string {
+        $answer = preg_replace('~<think>.*?</think>~s', '', $answer);
+        // A closing tag whose opening was lost: everything before it is reasoning.
+        $end = strrpos($answer, '</think>');
+        if ($end !== false) {
+            $answer = substr($answer, $end + strlen('</think>'));
+        }
+        $answer = str_replace('<think>', '', $answer);
+        // Progress notes such as "Running the get_grades_table_16 tool...".
+        $answer = preg_replace('~[ \t]*Running the [\w.\-]+ tool\.\.\.\s*~', "\n", $answer);
+        return trim($answer);
     }
 
     /**
@@ -525,7 +598,10 @@ class agents {
         } catch (jumeaux_exception $e) {
             return ['done' => false, 'message' => $e->getMessage()];
         }
-        return ['done' => ($data['statut'] ?? '') === 'faite', 'message' => get_string('agents_done', 'mod_jumeau')];
+        $done = ($data['statut'] ?? '') === 'faite';
+        self::remember($session, $done ? '(La personne a confirmé la modification proposée : elle est faite dans Moodle.)'
+            : '(La personne a confirmé la modification proposée, mais Moodle ne l\'a pas faite.)', '');
+        return ['done' => $done, 'message' => get_string('agents_done', 'mod_jumeau')];
     }
 
     /**
@@ -539,6 +615,9 @@ class agents {
     public static function cancel($cm, \context_module $context, string $actionid): bool {
         $session = self::session($cm, $context);
         $data = self::mcp('/session/actions/cancel', ['session' => $session->ref, 'action_id' => $actionid]);
+        if (!empty($data['cancelled'])) {
+            self::remember($session, '(La personne a annulé la modification proposée : rien n\'a été fait.)', '');
+        }
         return !empty($data['cancelled']);
     }
 

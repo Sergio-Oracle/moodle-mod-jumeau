@@ -104,6 +104,7 @@
         <FIELD NAME="role" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="etudiant, enseignant or admin"/>
         <FIELD NAME="refenc" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Session reference on the MCP server, encrypted"/>
         <FIELD NAME="ragsession" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Conversation on the RAGFlow agent"/>
+        <FIELD NAME="history" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Last exchanges of the conversation, encrypted"/>
         <FIELD NAME="tokenid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="One-hour Moodle token of the person"/>
         <FIELD NAME="expires" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

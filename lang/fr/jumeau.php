@@ -174,6 +174,7 @@ $string['privacy:metadata:agents:question'] = 'La question écrite.';
 $string['privacy:metadata:agents:token'] = 'Un jeton Moodle à votre nom, valable une heure, gardé chiffré par le serveur MCP pendant la session.';
 $string['privacy:metadata:jumeau_agent'] = 'Session ouverte avec l\'assistant Moodle (une heure au plus).';
 $string['privacy:metadata:jumeau_agent:expires'] = 'Fin de la session.';
+$string['privacy:metadata:jumeau_agent:history'] = 'Les derniers échanges de la conversation, chiffrés, effacés avec la session.';
 $string['privacy:metadata:jumeau_agent:role'] = 'Rôle de l\'assistant (étudiant, enseignant ou administratif).';
 $string['privacy:metadata:jumeau_agent:userid'] = 'La personne qui utilise l\'assistant.';
 $string['privacy:metadata:jumeau_conv'] = 'Conversations démarrées par un étudiant, avec leurs chiffres.';

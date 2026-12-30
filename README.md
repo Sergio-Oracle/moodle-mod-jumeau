@@ -128,6 +128,10 @@ outils d'un serveur MCP Moodle pour consulter Moodle et préparer des modificati
 - **Prérequis côté Moodle** (vérifiés dans la page de réglages, qui dit ce qui manque) : services web activés, protocole
   REST activé, droit « webservice/rest:use » pour les utilisateurs. Sans eux, le bouton reste caché.
 - Les sessions expirées et leurs jetons sont supprimés par une tâche planifiée toutes les 10 minutes.
+- **Mémoire de la conversation** (depuis la 0.5.2) : le plugin garde lui-même les 6 derniers échanges de la session,
+  chiffrés, et les transmet à l'agent dans la variable `historique` (effacés avec la session). Dans l'agent RAGFlow,
+  mettez la taille de l'historique des messages à 0 et placez `{begin@historique}` dans le prompt système : l'historique
+  propre à RAGFlow contient ses notes « Running the … tool… », que le modèle finit par imiter au lieu d'appeler les outils.
 
 ## Données et sécurité
 

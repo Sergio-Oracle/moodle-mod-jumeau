@@ -1,1 +1,1 @@
-8ff12f47a6cdfff17860e4e9021d0595b9675fdb3e17e26a9ec3ffa19443cd27  mod_jumeau.zip
+8e89d5cb617feeb51d208cb0f637c350dbe075fe84073df99a052f5f0ecf25e6  mod_jumeau.zip

@@ -49,6 +49,7 @@ class provider implements
         $collection->add_database_table('jumeau_agent', [
             'userid' => 'privacy:metadata:jumeau_agent:userid',
             'role' => 'privacy:metadata:jumeau_agent:role',
+            'history' => 'privacy:metadata:jumeau_agent:history',
             'expires' => 'privacy:metadata:jumeau_agent:expires',
         ], 'privacy:metadata:jumeau_agent');
         $collection->add_external_location_link('jumeaux', [
